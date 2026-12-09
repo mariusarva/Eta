@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -52,23 +53,18 @@ internal fun RunAndApprovalChip(
     var permissionMode by remember { mutableStateOf(ApprovalSettings.mode(context)) }
 
     val colors = MiuixTheme.colorScheme
+    val isDark = colors.surface.luminance() < 0.5f
     val ink = colors.onSurface
 
     Box(modifier = modifier) {
         // 纯图标胶囊：带文字会把输入栏旁边的按钮挤压缩，宽度控制在 26dp 左右。
+        // 与深度思考胶囊使用同一套激活态配色：主色底 + 主色描边，两种主题下都一致。
         Box(
             modifier = Modifier
-                .size(26.dp)
+                .size(28.dp)
                 .clip(CircleShape)
-                .background(
-                    when (permissionMode) {
-                        AgentPermissionMode.FULL_ACCESS -> colors.primary.copy(alpha = 0.14f)
-                        AgentPermissionMode.SMART_APPROVAL -> colors.primary.copy(alpha = 0.10f)
-                        AgentPermissionMode.MANUAL_APPROVAL -> ink.copy(alpha = 0.08f)
-                    },
-                    CircleShape,
-                )
-                .border(0.5.dp, ink.copy(alpha = 0.10f), CircleShape)
+                .background(colors.primary.copy(alpha = if (isDark) 0.18f else 0.10f), CircleShape)
+                .border(0.5.dp, colors.primary.copy(alpha = if (isDark) 0.30f else 0.22f), CircleShape)
                 .clickable {
                     runMode = RunModeSettings.mode(context)
                     permissionMode = ApprovalSettings.mode(context)
