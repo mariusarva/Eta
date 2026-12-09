@@ -37,6 +37,7 @@ import io.github.mangi.eta.agent.skill.SkillRuntime
 import io.github.mangi.eta.agent.skill.PublicGitHubSkillSource
 import io.github.mangi.eta.agent.tool.AgentLocalTools
 import io.github.mangi.eta.agent.tool.AgentToolRequirements
+import io.github.mangi.eta.agent.approval.RunModeSettings
 import io.github.mangi.eta.agent.workflow.WorkflowStore
 import io.github.mangi.eta.agent.tool.AgentToolCapabilities
 import io.github.mangi.eta.agent.tool.PendingSkillConflictCapabilityParser
@@ -444,6 +445,8 @@ internal class AgentRuntimeRunExecutor(
             val workflowContext = conversationId
                 ?.let { id -> runCatching { WorkflowStore.contextSummary(appContext, id) }.getOrDefault("") }
                 .orEmpty()
+            // 运行模式（简单/普通/计划/目标）的说明，普通会话返回空串不占 token
+            val runModeHint = runCatching { RunModeSettings.promptHint(RunModeSettings.mode(appContext)) }.getOrDefault("")
             if (workflowContext.isNotBlank()) {
                 runCatching { conversationId?.let { WorkflowStore.bumpRound(appContext, it) } }
             }
@@ -472,6 +475,7 @@ internal class AgentRuntimeRunExecutor(
                 assistantScreenContext = request.assistantScreenContext,
                 extraSystemContext = listOfNotNull(
                     scheduledRunContext?.buildSystemGuidance()?.takeIf { it.isNotBlank() },
+                    runModeHint.takeIf { it.isNotBlank() },
                     workflowContext.takeIf { it.isNotBlank() },
                 ).joinToString("\n\n"),
                 sessionChatOnly = request.chatOnly,

@@ -76,7 +76,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -89,8 +88,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.mangi.eta.agent.approval.AgentPermissionMode
-import io.github.mangi.eta.agent.approval.ApprovalSettings
 import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.components.custom.LocalCustomComposer
 import io.github.mangi.eta.data.model.AppearanceUiStyle
@@ -621,6 +618,10 @@ internal fun AgentChatInputBar(
                                     onEffortChange = onReasoningEffortChange,
                                 )
                             }
+
+                            Spacer(modifier = Modifier.width(2.dp))
+
+                            RunAndApprovalChip()
                         }
 
                         Spacer(modifier = Modifier.weight(1f))
@@ -811,8 +812,6 @@ private fun ThinkingEffortChip(
     val anchor = rememberCouiMenuAnchor()
     val popupAnchor = rememberGlassPopupAnchor()
     val haptic = LocalHapticFeedback.current
-    val context = LocalContext.current
-    var permissionMode by remember { mutableStateOf(ApprovalSettings.mode(context)) }
     LaunchedEffect(interactive) {
         if (!interactive) showPopup = false
     }
@@ -926,11 +925,8 @@ private fun ThinkingEffortChip(
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onEffortChange(binaryToggleTarget)
                         } else if (isCoui) {
-                            // 打开菜单前同步一次真实模式，避免设置页改过后这里还显示旧值
-                            permissionMode = ApprovalSettings.mode(context)
                             anchor.open { showPopup = true }
                         } else {
-                            permissionMode = ApprovalSettings.mode(context)
                             showPopup = true
                         }
                     },
@@ -945,27 +941,13 @@ private fun ThinkingEffortChip(
         if (binaryToggleTarget == null) {
             when (LocalUiStyle.current) {
                 AppearanceUiStyle.COUI -> {
-                    val menuItems = remember(options, effort, permissionMode) {
-                        buildList {
-                            options.forEach { option ->
-                                add(
-                                    CouiMenuItem(
-                                        value = ChipMenuAction.SetEffort(option),
-                                        text = option.displayName,
-                                        selected = option == effort,
-                                    ),
-                                )
-                            }
-                            AgentPermissionMode.entries.forEach { mode ->
-                                add(
-                                    CouiMenuItem(
-                                        value = ChipMenuAction.SetApproval(mode),
-                                        text = "审批：${mode.label}",
-                                        selected = mode == permissionMode,
-                                        dividerBefore = mode == AgentPermissionMode.entries.first(),
-                                    ),
-                                )
-                            }
+                    val menuItems = remember(options, effort) {
+                        options.map { option ->
+                            CouiMenuItem(
+                                value = option,
+                                text = option.displayName,
+                                selected = option == effort,
+                            )
                         }
                     }
                     CouiMenu(
@@ -974,13 +956,7 @@ private fun ThinkingEffortChip(
                         items = menuItems,
                         onItemClick = { item ->
                             showPopup = false
-                            when (val action = item.value) {
-                                is ChipMenuAction.SetEffort -> onEffortChange(action.effort)
-                                is ChipMenuAction.SetApproval -> {
-                                    ApprovalSettings.setMode(context, action.mode)
-                                    permissionMode = action.mode
-                                }
-                            }
+                            onEffortChange(item.value)
                         },
                         anchor = anchor,
                     )
@@ -1017,17 +993,6 @@ private fun ThinkingEffortChip(
                                     onClick = {
                                         showPopup = false
                                         onEffortChange(option)
-                                    },
-                                )
-                            }
-                            AgentPermissionMode.entries.forEach { mode ->
-                                GlassPopupItem(
-                                    text = "审批：${mode.label}",
-                                    selected = mode == permissionMode,
-                                    onClick = {
-                                        showPopup = false
-                                        ApprovalSettings.setMode(context, mode)
-                                        permissionMode = mode
                                     },
                                 )
                             }
@@ -1144,9 +1109,3 @@ private fun PendingImageStrip(
 }
 
 private const val PendingImagesGroupKey = "pending_images_strip"
-
-/** 思考强度菜单里混排的两类动作：切换思考档位、切换审批模式。 */
-private sealed interface ChipMenuAction {
-    data class SetEffort(val effort: ReasoningEffort) : ChipMenuAction
-    data class SetApproval(val mode: AgentPermissionMode) : ChipMenuAction
-}
