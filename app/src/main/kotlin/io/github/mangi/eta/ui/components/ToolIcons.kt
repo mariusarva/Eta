@@ -70,6 +70,8 @@ internal fun iconForTool(toolId: String): ImageVector = when (toolId) {
     "clipboard", "paste_text" -> Icons.Rounded.ContentPasteGo
     "get_clipboard", "set_clipboard" -> Icons.Rounded.ContentPaste
     "update_task_list" -> Icons.Rounded.Checklist
+    "goal_manage" -> Icons.Rounded.Flag
+    "plan_manage" -> Icons.Rounded.AccountTree
     "type_text", "input_text" -> Icons.Rounded.Keyboard
     "replace_text" -> Icons.Rounded.FindReplace
     "clear_text" -> Icons.AutoMirrored.Rounded.Backspace
