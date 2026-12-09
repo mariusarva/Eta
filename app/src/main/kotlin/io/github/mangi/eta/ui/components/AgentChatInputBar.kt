@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -83,6 +84,7 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -880,6 +882,7 @@ private fun ThinkingEffortChip(
                 ),
                 color = contentColor,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -905,6 +908,7 @@ private fun ThinkingEffortChip(
                     },
                 )
                 .heightIn(min = 28.dp)
+                .widthIn(max = 78.dp)
                 .clip(CircleShape)
                 .background(bgColor, CircleShape)
                 .border(0.5.dp, borderColor, CircleShape)
@@ -977,6 +981,7 @@ private fun ThinkingEffortChip(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier
                                         .heightIn(min = 28.dp)
+                                        .widthIn(max = 78.dp)
                                         .clip(CircleShape)
                                         .background(bgColor, CircleShape)
                                         .border(0.5.dp, borderColor, CircleShape)

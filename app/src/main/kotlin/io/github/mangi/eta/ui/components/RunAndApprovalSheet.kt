@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -56,35 +55,35 @@ internal fun RunAndApprovalChip(
     val ink = colors.onSurface
 
     Box(modifier = modifier) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
+        // 纯图标胶囊：带文字会把输入栏旁边的按钮挤压缩，宽度控制在 26dp 左右。
+        Box(
             modifier = Modifier
-                .heightIn(min = 28.dp)
+                .size(26.dp)
                 .clip(CircleShape)
-                .background(ink.copy(alpha = 0.06f), CircleShape)
+                .background(
+                    when (permissionMode) {
+                        AgentPermissionMode.FULL_ACCESS -> colors.primary.copy(alpha = 0.14f)
+                        AgentPermissionMode.SMART_APPROVAL -> colors.primary.copy(alpha = 0.10f)
+                        AgentPermissionMode.MANUAL_APPROVAL -> ink.copy(alpha = 0.08f)
+                    },
+                    CircleShape,
+                )
                 .border(0.5.dp, ink.copy(alpha = 0.10f), CircleShape)
                 .clickable {
                     runMode = RunModeSettings.mode(context)
                     permissionMode = ApprovalSettings.mode(context)
                     showPanel = true
-                }
-                .padding(horizontal = 9.dp, vertical = 4.dp),
+                },
+            contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = "●",
-                style = MiuixTheme.textStyles.footnote1.copy(fontSize = 10.sp, lineHeight = 12.sp),
-                color = colors.primary,
-            )
-            Spacer(modifier = Modifier.width(5.dp))
-            Text(
-                text = permissionMode.label,
-                style = MiuixTheme.textStyles.footnote1.copy(
-                    fontSize = 11.5.sp,
-                    lineHeight = 15.sp,
-                    fontWeight = FontWeight.Medium,
-                ),
-                color = ink.copy(alpha = 0.85f),
-                maxLines = 1,
+                text = when (permissionMode) {
+                    AgentPermissionMode.FULL_ACCESS -> "⚡"
+                    AgentPermissionMode.SMART_APPROVAL -> "🛡"
+                    AgentPermissionMode.MANUAL_APPROVAL -> "✋"
+                },
+                style = MiuixTheme.textStyles.footnote1.copy(fontSize = 11.sp, lineHeight = 13.sp),
+                color = ink,
             )
         }
 
