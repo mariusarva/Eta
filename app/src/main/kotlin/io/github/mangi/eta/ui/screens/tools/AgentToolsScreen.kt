@@ -7,6 +7,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -46,6 +47,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.mangi.eta.EtaApp
 import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.approval.AgentPermissionMode
+import io.github.mangi.eta.agent.approval.ApprovalSettings
 import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.data.model.AppearanceUiStyle
 import io.github.mangi.eta.ui.app.LocalUiStyle
@@ -101,6 +104,7 @@ fun AgentToolsScreen(
     }
     val localPrefs = remember { Prefs.localAgentPreferences() }
     var disabledTools by remember { mutableStateOf(Prefs.disabledTools(localPrefs)) }
+    var permissionMode by remember { mutableStateOf(ApprovalSettings.mode(context)) }
     DisposableEffect(localPrefs) {
         val target = localPrefs ?: return@DisposableEffect onDispose {}
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { changed, key ->
@@ -205,6 +209,23 @@ fun AgentToolsScreen(
                     )
                 }
                 if (activeFilterId == ALL_GROUP_FILTER) {
+                    item(key = "approval-mode") {
+                        CouiPreferenceGroup(title = "审批模式") {
+                            AgentPermissionMode.entries.forEach { mode ->
+                                item {
+                                    CouiPreference(
+                                        title = mode.label,
+                                        summary = mode.summary,
+                                        value = if (permissionMode == mode) "已启用" else "",
+                                        onClick = {
+                                            ApprovalSettings.setMode(context, mode)
+                                            permissionMode = mode
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
                     item(key = "capability-discovery") {
                         CouiPreferenceGroup {
                             item {
@@ -359,6 +380,29 @@ fun AgentToolsScreen(
                             )
                         }
                         if (pageFilterId == ALL_GROUP_FILTER) {
+                            item(key = "approval-mode") {
+                                Card(
+                                    modifier = Modifier
+                                        .padding(horizontal = 12.dp)
+                                        .padding(top = 4.dp, bottom = 8.dp),
+                                ) {
+                                    Column {
+                                        AgentPermissionMode.entries.forEach { mode ->
+                                            ArrowPreference(
+                                                title = mode.label,
+                                                summary = mode.summary,
+                                                endActions = {
+                                                    Text(if (permissionMode == mode) "已启用" else "")
+                                                },
+                                                onClick = {
+                                                    ApprovalSettings.setMode(context, mode)
+                                                    permissionMode = mode
+                                                },
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                             item(key = "capability-discovery") {
                                 Card(
                                     modifier = Modifier

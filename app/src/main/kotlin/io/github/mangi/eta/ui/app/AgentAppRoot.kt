@@ -82,6 +82,7 @@ import io.github.mangi.eta.ui.AppearanceSettingsScreen
 import io.github.mangi.eta.ui.IncomingShareRequest
 import io.github.mangi.eta.ui.SettingsScreen
 import io.github.mangi.eta.ui.components.CharacterAvatar
+import io.github.mangi.eta.ui.components.ApprovalPromptHost
 import io.github.mangi.eta.ui.components.ChatImagePreviewHost
 import io.github.mangi.eta.ui.components.SafeUriHandlerHost
 import io.github.mangi.eta.ui.components.LocalChatImagePreviewer
@@ -534,6 +535,7 @@ fun AgentAppRoot(
         NavSwipeDirection.LeftToRight
     }
     SafeUriHandlerHost {
+    ApprovalPromptHost()
     ChatImagePreviewHost {
         val previewer = LocalChatImagePreviewer.current
         val activeRoute = backStack.lastOrNull()

@@ -10,6 +10,12 @@ import android.os.SystemClock
 import android.view.Display
 import io.github.mangi.eta.EtaApp
 import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
+import io.github.mangi.eta.agent.approval.ApprovalOutcome
+import io.github.mangi.eta.agent.approval.ApprovalRequest
+import io.github.mangi.eta.agent.approval.ApprovalSettings
+import io.github.mangi.eta.agent.approval.PendingApprovalStore
+import io.github.mangi.eta.agent.approval.PolicyEngine
+import io.github.mangi.eta.agent.approval.PolicyVerdict
 import io.github.mangi.eta.agent.ask.AskOption
 import io.github.mangi.eta.agent.ask.PendingAsk
 import io.github.mangi.eta.agent.ask.PendingAskStore
@@ -180,6 +186,8 @@ internal class AgentLocalTools(
 
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
+        // 运行结束：把还挂在审批闸门上的调用放行成「已取消」，避免线程永久等待。
+        PendingApprovalStore.cancelAll()
         publishedObservation.set(PublishedObservation())
         if (browserSessionRef.isInitialized()) browserSessionRef.value.interruptAgentAction(browserRunId)
         webTools.close()
@@ -244,6 +252,40 @@ internal class AgentLocalTools(
                             message = decision.message,
                         ),
                     )
+                }
+            }
+            // 审批闸门：无障碍与入口窗口检查通过后再判风险，避免因为没权限先弹窗。
+            val approvalVerdict = PolicyEngine.evaluate(
+                toolCall.name,
+                toolCall.argumentsJson,
+                ApprovalSettings.mode(context),
+            )
+            when (approvalVerdict) {
+                PolicyVerdict.Allow -> Unit
+                is PolicyVerdict.Deny -> return@runCatching textResult(
+                    errorResult(approvalVerdict.code, approvalVerdict.message),
+                )
+                is PolicyVerdict.AskUser -> {
+                    val assessment = approvalVerdict.assessment
+                    val request = ApprovalRequest(
+                        toolName = toolCall.name,
+                        argumentsSummary = PolicyEngine.summarizeArguments(toolCall.argumentsJson),
+                        risk = assessment.risk,
+                        reason = assessment.reason,
+                    )
+                    // 工具执行线程在这里等用户点头；超时或拒绝都按未执行处理。
+                    when (runBlocking { PendingApprovalStore.await(request) }) {
+                        ApprovalOutcome.Approved -> Unit
+                        ApprovalOutcome.Denied -> return@runCatching textResult(
+                            errorResult("APPROVAL_DENIED", "用户拒绝了 ${toolCall.name}，本次未执行"),
+                        )
+                        ApprovalOutcome.TimedOut -> return@runCatching textResult(
+                            errorResult("APPROVAL_TIMEOUT", "等待审批超时（120 秒），${toolCall.name} 未执行"),
+                        )
+                        ApprovalOutcome.Cancelled -> return@runCatching textResult(
+                            errorResult("APPROVAL_CANCELLED", "运行已取消，${toolCall.name} 未执行"),
+                        )
+                    }
                 }
             }
             when (toolCall.name) {
