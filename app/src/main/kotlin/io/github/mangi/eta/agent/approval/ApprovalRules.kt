@@ -84,7 +84,7 @@ internal object ApprovalRules {
                 ApprovalAssessment(ApprovalRisk.SENSITIVE_WRITE, "安装外部 API 连接器")
             toolName == "kb_ingest" ->
                 ApprovalAssessment(ApprovalRisk.SAFE, "写入本地知识库")
-            toolName == "kb_search", toolName == "kb_list" ->
+            toolName == "kb_search" || toolName == "kb_list" ->
                 ApprovalAssessment(ApprovalRisk.SAFE, "检索本地知识库")
             toolName == "connector_call" ->
                 ApprovalAssessment(ApprovalRisk.CREDENTIAL, "调用外部 API（可能携带凭据）")
