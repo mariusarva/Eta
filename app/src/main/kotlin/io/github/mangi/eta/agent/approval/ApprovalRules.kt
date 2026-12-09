@@ -7,6 +7,10 @@ import org.json.JSONObject
  *
  * 判定原则：**宁可多问，不要漏问**。没被明确列进白名单的工具一律按写入处理，
  * 这样以后新增工具不会默认获得静默执行权。
+ *
+ * 硬红线用**正则精确匹配目标**，不能做子串包含：
+ * `rm -rf /workspace/临时/x` 是正常清理，和 `rm -rf /` 完全不是一回事，
+ * 用 `contains("rm -rf /")` 会把前者一起拦掉。
  */
 internal object ApprovalRules {
 
@@ -36,8 +40,8 @@ internal object ApprovalRules {
         "search_coloros_notes", "search_system_memories", "search_coloros_memories",
         "search_memory_collections", "search_bills", "search_flights", "search_hotels",
         "search_trains", "search_daily_events", "search_todos", "search_calendar_todos",
-        "search_saved_places", "search_recordings", "search_recording_summaries",
-        "search_url", "top_memory_apps", "top_storage_apps", "app_usage_summary",
+        "search_saved_places", "search_recording_summaries", "search_url",
+        "top_memory_apps", "top_storage_apps",
     )
 
     private val destructiveTools = setOf(
@@ -50,14 +54,21 @@ internal object ApprovalRules {
         "open_system_panel", "set_alarm", "set_timer",
     )
 
-    /** 命中即拒绝、不给批准机会的硬红线。 */
-    private val terminalRedLines = listOf(
-        "rm -rf /" to "尝试删除根目录",
-        "rm -rf /*" to "尝试删除根目录",
-        "mkfs" to "尝试格式化分区",
-        "pm uninstall io.github.mangi.eta" to "尝试卸载 Eta 自身",
-        "pm clear io.github.mangi.eta" to "尝试清空 Eta 自身数据",
-        "dd if=" to "直接写块设备",
+    /**
+     * 命中即拒绝、不给批准机会的硬红线。
+     *
+     * 全部用正则锚定**操作目标**，不做子串包含；误报会直接卡死正常任务。
+     */
+    private val redLinePatterns: List<Pair<Regex, String>> = listOf(
+        // rm -rf /  或  rm -rf /*  ：目标必须正好是根目录
+        Regex("""\brm\s+(?:-\S+\s+)*/(?=\s|$)""") to "尝试删除根目录",
+        Regex("""\brm\s+(?:-\S+\s+)*/\*""") to "尝试删除根目录",
+        // mkfs.ext4 /dev/block/...
+        Regex("""\bmkfs(\.[a-z0-9]+)?\s""") to "尝试格式化分区",
+        // dd 写块设备
+        Regex("""\bdd\s+.*\bof=/dev/(block|sd|mmcblk)""") to "直接写块设备",
+        // 卸载或清空 Eta 自身
+        Regex("""\bpm\s+(uninstall|clear)\s+io\.github\.mangi\.eta\b""") to "尝试卸载或清空 Eta 自身",
     )
 
     fun assess(toolName: String, argumentsJson: String): ApprovalAssessment {
@@ -91,8 +102,8 @@ internal object ApprovalRules {
         }.getOrNull().orEmpty()
         if (command.isBlank()) return null
         val normalized = command.lowercase().replace(Regex("\\s+"), " ")
-        terminalRedLines.forEach { (needle, reason) ->
-            if (normalized.contains(needle)) return reason
+        redLinePatterns.forEach { (pattern, reason) ->
+            if (pattern.containsMatchIn(normalized)) return reason
         }
         return null
     }

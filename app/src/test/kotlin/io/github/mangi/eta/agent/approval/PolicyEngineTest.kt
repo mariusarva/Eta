@@ -84,6 +84,37 @@ class PolicyEngineTest {
     }
 
     @Test
+    fun redLineDoesNotFlagNormalWorkspaceCleanup() {
+        // 回归：旧实现用 contains("rm -rf /")，把 rm -rf /workspace/临时/x 一起拦了。
+        val assorted = listOf(
+            """{"command":"rm -rf /workspace/临时/f27"}""",
+            """{"command":"rm -f /storage/emulated/0/Download/x.apk"}""",
+            """{"command":"rm -rf /data/local/tmp/eta/cache"}""",
+            """{"command":"dd if=/dev/zero of=/dev/null bs=1M count=1"}""",
+        )
+        assorted.forEach { args ->
+            val verdict = PolicyEngine.evaluate("terminal", args, AgentPermissionMode.FULL_ACCESS)
+            assertEquals("args=$args", PolicyVerdict.Allow, verdict)
+        }
+    }
+
+    @Test
+    fun redLineStillCatchesRealDanger() {
+        val dangerous = listOf(
+            """{"command":"rm -rf /"}""",
+            """{"command":"rm -rf /*"}""",
+            """{"command":"cd / && rm -rf /"}""",
+            """{"command":"mkfs.ext4 /dev/block/sda1"}""",
+            """{"command":"dd if=/dev/zero of=/dev/block/sda"}""",
+            """{"command":"pm uninstall io.github.mangi.eta"}""",
+        )
+        dangerous.forEach { args ->
+            val verdict = PolicyEngine.evaluate("terminal", args, AgentPermissionMode.FULL_ACCESS)
+            assertTrue("args=$args", verdict is PolicyVerdict.Deny)
+        }
+    }
+
+    @Test
     fun argumentsSummaryIsTruncated() {
         val long = "{\"command\":\"" + "a".repeat(400) + "\"}"
         val summary = PolicyEngine.summarizeArguments(long)
