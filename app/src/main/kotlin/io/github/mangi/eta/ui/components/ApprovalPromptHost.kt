@@ -1,8 +1,16 @@
 package io.github.mangi.eta.ui.components
 
+import android.app.AlertDialog
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import io.github.mangi.eta.agent.approval.ApprovalRequest
 import io.github.mangi.eta.agent.approval.PendingApprovalStore
 import io.github.mangi.eta.data.model.AppearanceUiStyle
 import io.github.mangi.eta.ui.app.LocalUiStyle
@@ -16,7 +24,9 @@ import top.yukonga.miuix.kmp.glass.GlassDialog
  * 挂在 App 根部，观察 [PendingApprovalStore.queue]：工具线程在审批闸门挂起后，
  * 这里按当前界面风格（COUI / MIUIX）弹出确认框，用户点「允许一次 / 拒绝」才继续。
  *
- * 两种风格复用各自既有的确认弹窗组件，避免出现一个和全局观感不一致的原生框。
+ * MIUIX 的 GlassDialog 需要玻璃场景 backdrop 才有毛玻璃效果；根部不一定存在
+ * （`LocalGlassSceneBackdrop` 与 `LocalGlassPageBackdrop` 都为空时）。这种情况下
+ * 退回系统对话框，保证弹窗一定能显示——审批不可见等于把整轮运行卡死 120 秒。
  */
 @Composable
 internal fun ApprovalPromptHost() {
@@ -55,21 +65,54 @@ internal fun ApprovalPromptHost() {
         }
 
         AppearanceUiStyle.MIUIX -> {
-            GlassDialog(
-                show = true,
-                backdrop = currentGlassOverlayBackdrop(),
-                title = title,
-                summary = message,
-                onDismissRequest = onDeny,
-            ) {
-                MiuixDialogActions(
-                    confirmText = "允许一次",
-                    cancelText = "拒绝",
-                    destructive = false,
-                    onCancel = onDeny,
-                    onConfirm = onAllow,
-                )
+            val backdrop = currentGlassOverlayBackdrop()
+            if (backdrop != null) {
+                GlassDialog(
+                    show = true,
+                    backdrop = backdrop,
+                    title = title,
+                    summary = message,
+                    onDismissRequest = onDeny,
+                ) {
+                    MiuixDialogActions(
+                        confirmText = "允许一次",
+                        cancelText = "拒绝",
+                        destructive = false,
+                        onCancel = onDeny,
+                        onConfirm = onAllow,
+                    )
+                }
+            } else {
+                SystemApprovalDialog(request, title, message, onAllow, onDeny)
             }
         }
+    }
+}
+
+/** 兜底对话框：不依赖任何主题或玻璃场景，任何界面层级都能显示。 */
+@Composable
+private fun SystemApprovalDialog(
+    request: ApprovalRequest,
+    title: String,
+    message: String,
+    onAllow: () -> Unit,
+    onDeny: () -> Unit,
+) {
+    val context = LocalContext.current
+    var dialog by remember(request.id) { mutableStateOf<AlertDialog?>(null) }
+    LaunchedEffect(request.id) {
+        val created = AlertDialog.Builder(context)
+            .setTitle(title)
+            .setMessage(message)
+            .setPositiveButton("允许一次") { _, _ -> onAllow() }
+            .setNegativeButton("拒绝") { _, _ -> onDeny() }
+            .setCancelable(false)
+            .create()
+        created.setOnDismissListener { dialog = null }
+        runCatching { created.show() }
+        dialog = created
+    }
+    DisposableEffect(request.id) {
+        onDispose { runCatching { dialog?.dismiss() } }
     }
 }
