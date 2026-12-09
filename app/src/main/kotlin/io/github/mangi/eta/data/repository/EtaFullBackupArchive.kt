@@ -239,6 +239,12 @@ internal object EtaFullBackupArchive {
                 "Full backup incomplete: files=$fileCount manifest=$manifestPrivateFiles " +
                     "(旧版导出缺 EOCD，尾部条目可能丢失)",
             )
+            BackupReports.note(
+                appContext,
+                "fullbackup-incomplete",
+                "解出文件 $fileCount 个，manifest 声明 $manifestPrivateFiles 个；" +
+                    "该包由旧版导出生成（缺 EOCD），尾部文件可能缺失",
+            )
         }
         EtaFullBackupSummary(privateFiles = fileCount, privateBytes = byteCount, totalBytes = byteCount)
     }

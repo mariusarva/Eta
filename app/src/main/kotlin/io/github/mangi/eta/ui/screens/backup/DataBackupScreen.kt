@@ -46,6 +46,7 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 import io.github.mangi.eta.data.model.AutoBackupSettings
 import io.github.mangi.eta.agent.automation.AutoBackupAlarm
 import io.github.mangi.eta.data.repository.AutoBackupRunner
+import io.github.mangi.eta.data.repository.BackupReports
 import io.github.mangi.eta.data.repository.AutoBackupResult
 import io.github.mangi.eta.data.repository.AutoBackupFile
 import io.github.mangi.eta.data.datastore.SettingsDataStore
@@ -366,6 +367,13 @@ internal fun DataBackupScreen(
                             onClick = { showHistoryDialog = true },
                         )
                     }
+                    item {
+                        CouiPreference(
+                            title = "最近一次备份/恢复报告",
+                            summary = "记录每次操作的跳过项与失败原因",
+                            onClick = { showBackupReport(context) },
+                        )
+                    }
                 }
                 CouiPageBottomSpacer()
             }
@@ -491,6 +499,11 @@ internal fun DataBackupScreen(
                             title = "备份历史",
                             endActions = { Text("${autoBackups.size} 份") },
                             onClick = { showHistoryDialog = true },
+                        )
+                        ArrowPreference(
+                            title = "最近一次备份/恢复报告",
+                            endActions = { Text("查看") },
+                            onClick = { showBackupReport(context) },
                         )
                     }
                 }
@@ -845,4 +858,30 @@ private fun restartApp(context: Context) {
     launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
     runCatching { context.startActivity(launch) }
     android.os.Process.killProcess(android.os.Process.myPid())
+}
+
+/**
+ * 最近一次备份 / 恢复报告。
+ *
+ * logcat 是环形缓冲，进程重启就没了；报告落盘在 `files/backup-reports/`，
+ * 这里直接读出来展示，失败原因和跳过项不用再靠回忆。
+ */
+private fun showBackupReport(context: Context) {
+    val text = BackupReports.latestText(context)
+    if (text.isNullOrBlank()) {
+        Toast.makeText(context, "还没有备份报告", Toast.LENGTH_SHORT).show()
+        return
+    }
+    val builder = android.app.AlertDialog.Builder(context)
+        .setTitle("最近一次备份/恢复报告")
+        .setMessage(text)
+        .setPositiveButton("关闭", null)
+        .setNeutralButton("复制") { _, _ ->
+            val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+            clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("eta-backup-report", text))
+            Toast.makeText(context, "已复制", Toast.LENGTH_SHORT).show()
+        }
+    runCatching { builder.show() }.onFailure {
+        Toast.makeText(context, text.take(500), Toast.LENGTH_LONG).show()
+    }
 }

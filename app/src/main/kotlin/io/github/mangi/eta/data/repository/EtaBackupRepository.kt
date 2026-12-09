@@ -126,8 +126,16 @@ internal object EtaBackupRepository {
     /** journal 是运行时 transcript 缓存，备份时上限更低；对话内容本身在 messages 里。 */
     private const val BACKUP_JOURNAL_MAX_CHARS = 2_000_000
 
-    /** 内嵌图片超过这个字符数就整条剥离，避免单张图把备份撑到几百 MB。 */
-    private const val BACKUP_IMAGES_MAX_CHARS = 2_000_000
+    /**
+     * 单条内嵌图片的上限（字符）。超过就整条剥离，只保留 imageCount。
+     *
+     * base64 一张 150 KB 的图约 200,000 字符；本机 336 条图片消息共 62 M 字符，
+     * 是备份体积的主要来源之一，阈值放在 200,000 能保住绝大多数缩略图。
+     */
+    private const val BACKUP_IMAGES_MAX_CHARS = 200_000
+
+    /** 所有图片合计的字符预算；超出后剩余图片一律剥离，保证包体不会随图片无限膨胀。 */
+    private const val BACKUP_IMAGES_TOTAL_CHARS = 24_000_000
 
     /** 超长文本被跳过时写入的占位，恢复后能看出是备份阶段截断的。 */
     private const val SKIPPED_TEXT_PLACEHOLDER = "[该字段在备份时超过长度上限，未包含正文]"
@@ -143,7 +151,7 @@ internal object EtaBackupRepository {
             val database = EtaDatabase.get(appContext)
             val settings = SettingsDataStore.settings()
             val catalogRevision = SettingsDataStore.officialModelCatalogRevision()
-            EtaBackupJsonStreams.export(appContext, output, onPhase = { phase = it }) { writer ->
+            val summary = EtaBackupJsonStreams.export(appContext, output, onPhase = { phase = it }) { writer ->
                 database.withTransaction {
                     val dao = database.conversationDao()
                     val providers = database.providerDao().providers().map {
@@ -172,6 +180,7 @@ internal object EtaBackupRepository {
                     var messageCount = 0
                     var skippedTextCount = 0
                     var strippedImageCount = 0
+                    var imagesChars = 0L
                     phase = "export_conversations"
                     writer.beginArray(EtaBackupJsonStreams.CONVERSATIONS)
                     exportRows({ dao.conversationEntityRowsPage(EXPORT_PAGE_SIZE, it) }) { raw ->
@@ -198,11 +207,15 @@ internal object EtaBackupRepository {
                         if (images.isEmpty() && raw.imagesJson.isNotEmpty()) {
                             images = "[]"
                             strippedImageCount++
-                        } else if (images.length > BACKUP_IMAGES_MAX_CHARS) {
-                            // 内嵌 base64 是备份体积爆炸的主因：单条 277KB 的图能把包撑到 100MB+。
-                            // 超出阈值的整条剥离，只保留 imageCount，让包体可控。
+                        } else if (images.length > BACKUP_IMAGES_MAX_CHARS ||
+                            imagesChars + images.length > BACKUP_IMAGES_TOTAL_CHARS
+                        ) {
+                            // 单条过大或总量超预算：整条剥离，只留 imageCount。
+                            // 图片是备份体积的大头（本机 336 条消息共 62M 字符），必须有上限。
                             images = "[]"
                             strippedImageCount++
+                        } else {
+                            imagesChars += images.length
                         }
                         writer.record(
                             ConversationMessageEntity.serializer(),
@@ -264,8 +277,11 @@ internal object EtaBackupRepository {
                     )
                 }
             }
+            BackupReports.record(appContext, "export", summary, mapOf("phase" to phase))
+            summary
         } catch (failure: Throwable) {
             logFailure("export", phase, failure)
+            BackupReports.failure(context.applicationContext, "export", phase, failure)
             throw failure
         }
     }
@@ -437,10 +453,12 @@ internal object EtaBackupRepository {
                         )
                     }
                 }
+                BackupReports.record(appContext, "import", summary, mapOf("phase" to phase))
                 summary
             }
         } catch (failure: Throwable) {
             logFailure("import", phase, failure)
+            BackupReports.failure(context.applicationContext, "import", phase, failure)
             throw failure
         }
     }
