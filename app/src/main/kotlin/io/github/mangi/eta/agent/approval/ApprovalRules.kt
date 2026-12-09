@@ -22,6 +22,8 @@ internal object ApprovalRules {
         "skills_list_curated", "tasks_list", "list_calendars", "read_calendar_event",
         "list_alarms", "list_active_timers", "get_readable", "find_elements", "get_text",
         "memory_get", "character_memory_get",
+        // 目标与计划只改 App 内部状态，不碰设备；放进 SAFE 避免长任务被反复打断。
+        "goal_manage", "plan_manage", "update_task_list",
     )
 
     private val credentialTools = setOf(
