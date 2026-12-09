@@ -37,6 +37,7 @@ import io.github.mangi.eta.agent.skill.SkillRuntime
 import io.github.mangi.eta.agent.skill.PublicGitHubSkillSource
 import io.github.mangi.eta.agent.tool.AgentLocalTools
 import io.github.mangi.eta.agent.tool.AgentToolRequirements
+import io.github.mangi.eta.agent.workflow.WorkflowStore
 import io.github.mangi.eta.agent.tool.AgentToolCapabilities
 import io.github.mangi.eta.agent.tool.PendingSkillConflictCapabilityParser
 import io.github.mangi.eta.agent.tool.ToolExecutionDecision
@@ -439,6 +440,13 @@ internal class AgentRuntimeRunExecutor(
                     }
                 }
             }
+            // 持久目标与计划：每轮都注入，模型不用先调 goal_manage 才知道当前目标。
+            val workflowContext = conversationId
+                ?.let { id -> runCatching { WorkflowStore.contextSummary(appContext, id) }.getOrDefault("") }
+                .orEmpty()
+            if (workflowContext.isNotBlank()) {
+                runCatching { conversationId?.let { WorkflowStore.bumpRound(appContext, it) } }
+            }
             val completedResponse = AgentModelClient.complete(
                 config = request.config,
                 sessionId = request.effectiveModelSessionId,
@@ -462,7 +470,10 @@ internal class AgentRuntimeRunExecutor(
                 capabilitiesProvider = { AgentToolCapabilities.capture(appContext) },
                 prompt = request.prompt,
                 assistantScreenContext = request.assistantScreenContext,
-                extraSystemContext = scheduledRunContext?.buildSystemGuidance().orEmpty(),
+                extraSystemContext = listOfNotNull(
+                    scheduledRunContext?.buildSystemGuidance()?.takeIf { it.isNotBlank() },
+                    workflowContext.takeIf { it.isNotBlank() },
+                ).joinToString("\n\n"),
                 sessionChatOnly = request.chatOnly,
                 toolFilter = scheduledToolFilter,
                 toolExecutor = runToolExecutor,
