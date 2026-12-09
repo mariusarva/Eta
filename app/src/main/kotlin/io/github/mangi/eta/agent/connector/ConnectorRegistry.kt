@@ -113,6 +113,7 @@ internal object ConnectorRegistry {
             methods.forEach { method ->
                 val op = item.optJSONObject(method) ?: return@forEach
                 val opId = op.optString("operationId").ifBlank {
+                    // 兜底 id 必须 slug 化：原始 path 里的 / 与 {} 会让模型抄错
                     slug("${method}_$path")
                 }
                 val summary = op.optString("summary").ifBlank {
@@ -183,11 +184,12 @@ internal object ConnectorRegistry {
         }
     }
 
-    fun slug(value: String): String = value.lowercase()
-        .replace(Regex("[^a-z0-9]+"), "_")
-        .trim('_')
-        .ifBlank { "conn_" + (value.hashCode() and 0xffff) }
-        .take(40)
+    fun slug(value: String): String {
+        val ascii = value.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')
+        // 纯中文名清洗后为空，用哈希兜底；固定的 "conn_x" 会让多个中文连接器互相覆盖。
+        return if (ascii.length >= 2) ascii.take(40)
+        else "conn_" + Integer.toHexString(value.hashCode()).takeLast(6)
+    }
 
     /** 给模型看的清单；不含 authValue。 */
     fun describe(connectors: List<Connector>): String = buildString {
