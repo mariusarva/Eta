@@ -23,7 +23,7 @@ internal object ApprovalRules {
         "list_alarms", "list_active_timers", "get_readable", "find_elements", "get_text",
         "memory_get", "character_memory_get",
         // 目标与计划只改 App 内部状态，不碰设备；放进 SAFE 避免长任务被反复打断。
-        "goal_manage", "plan_manage", "update_task_list",
+        "plan_manage", "update_task_list",
     )
 
     private val credentialTools = setOf(
@@ -78,10 +78,23 @@ internal object ApprovalRules {
             return ApprovalAssessment(ApprovalRisk.DESTRUCTIVE, reason, redLine = reason)
         }
         return when {
+            toolName == "connector_list" ->
+                ApprovalAssessment(ApprovalRisk.SAFE, "只读列出连接器")
+            toolName == "connector_install" ->
+                ApprovalAssessment(ApprovalRisk.SENSITIVE_WRITE, "安装外部 API 连接器")
+            toolName == "kb_ingest" ->
+                ApprovalAssessment(ApprovalRisk.SAFE, "写入本地知识库")
+            toolName == "kb_search", toolName == "kb_list" ->
+                ApprovalAssessment(ApprovalRisk.SAFE, "检索本地知识库")
+            toolName == "connector_call" ->
+                ApprovalAssessment(ApprovalRisk.CREDENTIAL, "调用外部 API（可能携带凭据）")
             toolName.startsWith("mcp_") ->
                 ApprovalAssessment(ApprovalRisk.CREDENTIAL, "调用外部 MCP 服务")
             toolName in credentialTools ->
                 ApprovalAssessment(ApprovalRisk.CREDENTIAL, "读取凭据或系统设置")
+            // 追加目标预算等于放开 agent 的自主运行额度，必须用户点头；其余 goal_manage 操作放行。
+            toolName == "goal_manage" && argumentsJson.contains("round_budget") ->
+                ApprovalAssessment(ApprovalRisk.SENSITIVE_WRITE, "追加目标轮次预算")
             toolName in safeTools ->
                 ApprovalAssessment(ApprovalRisk.SAFE, "只读查询")
             toolName in sensitiveReadTools ->

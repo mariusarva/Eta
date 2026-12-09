@@ -197,6 +197,10 @@ internal object WorkflowStore {
                     append(goal.roundsUsed)
                     append("/")
                     append(goal.roundBudget)
+                    if (goal.roundsUsed > goal.roundBudget) {
+                        append("\n**预算已超出**：不要继续自作主张推进。先用 ask_user 或直接询问用户，")
+                        append("确认是追加预算（goal_manage set 提高 round_budget）还是收尾（goal_manage complete）。")
+                    }
                 }
                 append("\n")
             }

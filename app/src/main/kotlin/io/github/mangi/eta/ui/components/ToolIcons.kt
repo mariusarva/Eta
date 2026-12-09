@@ -72,6 +72,8 @@ internal fun iconForTool(toolId: String): ImageVector = when (toolId) {
     "update_task_list" -> Icons.Rounded.Checklist
     "goal_manage" -> Icons.Rounded.Checklist
     "plan_manage" -> Icons.Rounded.SwapVert
+    "connector_install", "connector_list", "connector_call" -> Icons.Rounded.Language
+    "kb_ingest", "kb_search", "kb_list" -> Icons.AutoMirrored.Rounded.MenuBook
     "type_text", "input_text" -> Icons.Rounded.Keyboard
     "replace_text" -> Icons.Rounded.FindReplace
     "clear_text" -> Icons.AutoMirrored.Rounded.Backspace

@@ -10,6 +10,8 @@ import android.os.SystemClock
 import android.view.Display
 import io.github.mangi.eta.EtaApp
 import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
+import io.github.mangi.eta.agent.connector.ConnectorTools
+import io.github.mangi.eta.agent.knowledge.KnowledgeTools
 import io.github.mangi.eta.agent.workflow.WorkflowTools
 import io.github.mangi.eta.agent.approval.ApprovalOutcome
 import io.github.mangi.eta.agent.approval.ApprovalRequest
@@ -294,6 +296,10 @@ internal class AgentLocalTools(
                 AgentTaskListTools.NAME -> textResult(AgentTaskListTools.execute(conversationId, args).toString())
                 WorkflowTools.GOAL -> textResult(WorkflowTools.executeGoal(context, conversationId, args).toString())
                 WorkflowTools.PLAN -> textResult(WorkflowTools.executePlan(context, conversationId, args).toString())
+                KnowledgeTools.INGEST, KnowledgeTools.SEARCH, KnowledgeTools.LIST ->
+                    textResult(KnowledgeTools.execute(context, toolCall.name, args).toString())
+                ConnectorTools.INSTALL, ConnectorTools.LIST, ConnectorTools.CALL ->
+                    textResult(ConnectorTools.execute(context, toolCall.name, args).toString())
                 AgentAskToolCatalog.ASK_USER -> textResult(askUser(args))
                 "search_apps" -> textResult(searchApps(args))
                 "launch_app" -> {

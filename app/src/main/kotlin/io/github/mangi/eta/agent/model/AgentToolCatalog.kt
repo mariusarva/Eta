@@ -2,6 +2,8 @@ package io.github.mangi.eta.agent.model
 
 import io.github.mangi.eta.agent.tool.AgentToolCapabilities
 import io.github.mangi.eta.agent.tool.AgentTaskListTools
+import io.github.mangi.eta.agent.connector.ConnectorTools
+import io.github.mangi.eta.agent.knowledge.KnowledgeTools
 import io.github.mangi.eta.agent.workflow.WorkflowTools
 import io.github.mangi.eta.config.Prefs
 import org.json.JSONArray
@@ -26,6 +28,8 @@ internal object AgentToolCatalog {
             AgentContextAppToolCatalog.appendTo(tools)
             AgentTaskListTools.appendTo(tools)
             WorkflowTools.appendTo(tools)
+            ConnectorTools.appendTo(tools)
+            KnowledgeTools.appendTo(tools)
             AgentGestureToolCatalog.appendTo(tools)
             AgentTextSystemToolCatalog.appendTo(tools)
             AgentDeviceToolCatalog.appendTo(

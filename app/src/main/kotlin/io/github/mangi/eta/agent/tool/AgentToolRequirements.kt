@@ -44,6 +44,8 @@ internal object AgentToolRequirements {
             "skills_list", "skills_read", "skills_read_resource", "skills_list_curated",
             "skills_inspect_github", "skills_install_from_github",
             "generate_image", "update_task_list", "goal_manage", "plan_manage",
+            "connector_install", "connector_list", "connector_call",
+            "kb_ingest", "kb_search", "kb_list",
         )
         register(
             RootRequirement.PARTIAL,
