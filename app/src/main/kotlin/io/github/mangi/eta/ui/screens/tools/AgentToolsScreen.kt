@@ -224,6 +224,13 @@ fun AgentToolsScreen(
                                     )
                                 }
                             }
+                            item {
+                                CouiPreference(
+                                    title = "切换立即生效",
+                                    summary = "正在运行的会话也会按新模式判断；需要确认的操作会在弹窗点「允许一次」后才执行",
+                                    showChevron = false,
+                                )
+                            }
                         }
                     }
                     item(key = "capability-discovery") {

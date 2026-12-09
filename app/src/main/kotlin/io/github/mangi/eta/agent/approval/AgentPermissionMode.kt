@@ -42,19 +42,20 @@ internal object ApprovalSettings {
     private const val KEY_MODE = "permission_mode"
     private const val KEY_LAST_GRANT_REVISION = "last_grant_revision"
 
-    @Volatile
-    private var cached: AgentPermissionMode? = null
-
+    /**
+     * 每次都直接读 SharedPreferences，不做进程内缓存。
+     *
+     * 之前缓存过一份，导致改了配置（设置页之外，比如脚本或调试）必须重启 App 才生效，
+     * 测试时只能靠 force-stop 杀进程——SharedPreferences 自己就有内存缓存，这里再缓一层没有收益。
+     */
     fun mode(context: Context): AgentPermissionMode {
-        cached?.let { return it }
         val raw = runCatching {
             prefs(context).getString(KEY_MODE, null)
         }.getOrNull()
-        return AgentPermissionMode.fromWire(raw).also { cached = it }
+        return AgentPermissionMode.fromWire(raw)
     }
 
     fun setMode(context: Context, mode: AgentPermissionMode) {
-        cached = mode
         runCatching { prefs(context).edit().putString(KEY_MODE, mode.wireValue).apply() }
     }
 
