@@ -23,9 +23,14 @@ internal fun ApprovalPromptHost() {
     val pending by PendingApprovalStore.queue.collectAsState()
     val request = pending ?: return
 
-    val title = "需要你确认 · ${request.risk.label}"
+    val title = "需要你确认"
     val message = buildString {
-        append(request.reason)
+        append(request.risk.label)
+        // reason 常常与风险标签同义（如「系统级操作」），重复显示会把弹窗撑长
+        if (request.reason.isNotBlank() && request.reason != request.risk.label) {
+            append(" · ")
+            append(request.reason)
+        }
         append("\n\n工具：")
         append(request.toolName)
         append("\n参数：")

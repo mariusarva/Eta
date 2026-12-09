@@ -40,10 +40,35 @@ internal object PolicyEngine {
         }
     }
 
-    /** 待审时给用户看的参数摘要：截断到 200 字，避免弹窗被长命令撑爆。 */
-    fun summarizeArguments(argumentsJson: String, limit: Int = 200): String {
-        val compact = argumentsJson.replace(Regex("\\s+"), " ").trim()
-        if (compact.isEmpty() || compact == "{}") return "（无参数）"
+    /**
+     * 待审时给用户看的参数摘要。
+     *
+     * 之前直接把整段 JSON 铺出来：一条 shell 命令会折六七行，还带 \n、\" 转义，
+     * 用户根本看不出要干什么。现在按工具类型只取关键字段（命令 / 路径 / 检索词），
+     * 其余情况才退回到压缩后的 JSON。
+     */
+    fun summarizeArguments(toolName: String, argumentsJson: String, limit: Int = 160): String {
+        val raw = argumentsJson.ifBlank { "{}" }
+        val obj = runCatching { org.json.JSONObject(raw) }.getOrNull()
+        if (obj == null || obj.length() == 0) return "（无参数）"
+        val primary = when (toolName) {
+            "terminal", "terminal_job", "terminal_daemon" -> obj.optString("command").trim()
+            "write_file", "edit_file", "read_file", "stat_file", "list_directory", "glob_files", "grep_files" ->
+                obj.optString("path").trim()
+            "connector_call" -> listOf(obj.optString("connector_id"), obj.optString("operation_id"))
+                .filter { it.isNotBlank() }.joinToString(" / ")
+            "connector_install" -> listOf(obj.optString("name"), obj.optString("base_url"))
+                .filter { it.isNotBlank() }.joinToString(" · ")
+            "kb_ingest" -> obj.optString("title").trim()
+            "kb_search" -> obj.optString("query").trim()
+            else -> ""
+        }
+        if (primary.isNotBlank()) {
+            // JSONObject 已处理转义，这里的换行是真实换行；只取首行并截断。
+            val firstLine = primary.lineSequence().first().trim()
+            return if (firstLine.length <= limit) firstLine else firstLine.take(limit) + "…"
+        }
+        val compact = raw.replace(Regex("\\s+"), " ").trim()
         return if (compact.length <= limit) compact else compact.take(limit) + "…"
     }
 }

@@ -272,7 +272,7 @@ internal class AgentLocalTools(
                     val assessment = approvalVerdict.assessment
                     val request = ApprovalRequest(
                         toolName = toolCall.name,
-                        argumentsSummary = PolicyEngine.summarizeArguments(toolCall.argumentsJson),
+                        argumentsSummary = PolicyEngine.summarizeArguments(toolCall.name, toolCall.argumentsJson),
                         risk = assessment.risk,
                         reason = assessment.reason,
                     )
