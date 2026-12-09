@@ -324,7 +324,8 @@ internal object EtaBackupRepository {
                             phase = "restore_conversations"
                             staged.conversations { row ->
                                 cancellation.ensureActive()
-                                dao.insertConversations(listOf(CharacterBackupTransfer.remapConversation(row, avatarPaths)))
+                                val merged = plan.prunedRevisions[row.id]?.let { row.copy(revisionsJson = it) } ?: row
+                                dao.insertConversations(listOf(CharacterBackupTransfer.remapConversation(merged, avatarPaths)))
                             }
                             // 恢复阶段按校验阶段的同一规则过滤：孤儿消息、重复 ID 直接跳过，
                             // 序号冲突的从该会话最大序号往后顺延，不再让整包失败。

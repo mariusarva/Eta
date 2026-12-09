@@ -107,6 +107,37 @@ internal object CharacterBackupTransfer {
             }
         }
 
+    /**
+     * 修剪 revisionsJson 里指向已删除消息的悬空关联。
+     *
+     * 库里确实存在这种残留：会话 revisionsJson 的 links 指向早已删除的消息 ID，
+     * 导出原样带出，导入时 validateRevisions 会 require 失败，整包被拒
+     * （用户看到的就是「备份中的记录或角色数据无效」）。
+     *
+     * 返回修剪后的 JSON 与被移除的条目数；无需修剪时原样返回。
+     */
+    fun pruneRevisions(revisionsJson: String, messageTypes: Map<String, String>): Pair<String, Int> {
+        if (revisionsJson.isBlank()) return revisionsJson to 0
+        val state = runCatching { json.decodeFromString<RoleplayMessageState>(revisionsJson) }.getOrNull()
+            ?: return revisionsJson to 0
+        val validLinks = state.links
+            .filterKeys { id -> messageTypes[id] in setOf("user", "assistant") }
+            .filterValues { it.transcriptMessageId.isNotBlank() && it.blockOrder >= 0 }
+        val revisions = state.revisions.filterKeys { id ->
+            val revision = state.revisions[id]
+            id in validLinks && revision != null && revision.candidates.isNotEmpty() &&
+                revision.selected in revision.candidates.indices
+        }
+        val pending = state.pendingRewrites.filter { (runId, target) ->
+            runId.isNotBlank() && target in validLinks && messageTypes[target] == "assistant"
+        }
+        val removed = (state.links.size - validLinks.size) +
+            (state.revisions.size - revisions.size) +
+            (state.pendingRewrites.size - pending.size)
+        if (removed == 0) return revisionsJson to 0
+        return json.encodeToString(RoleplayMessageState(validLinks, revisions, pending)) to removed
+    }
+
     fun validateRevisions(row: ConversationEntity, messageTypes: Map<String, String>) {
         if (row.revisionsJson.isBlank()) return
         val state = json.decodeFromString<RoleplayMessageState>(row.revisionsJson)

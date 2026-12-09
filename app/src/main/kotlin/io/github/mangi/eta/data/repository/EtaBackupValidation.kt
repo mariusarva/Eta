@@ -22,6 +22,8 @@ internal data class EtaBackupPlan(
     val skippedProviderIds: Set<String>,
     /** 超过上限、恢复时会被截断的 MEMORY.md。 */
     val memoryMd: String,
+    /** 需要写入修剪后 revisionsJson 的会话（键为会话 ID）。 */
+    val prunedRevisions: Map<String, String> = emptyMap(),
 )
 
 internal object EtaBackupValidation {
@@ -82,8 +84,17 @@ internal object EtaBackupValidation {
             if (orphanMessageCount > 0) warnings += "$orphanMessageCount 条消息找不到所属会话，恢复时跳过"
             if (duplicateIdCount > 0) warnings += "$duplicateIdCount 条消息 ID 重复，恢复时只保留第一条"
             if (duplicateOrderCount > 0) warnings += "$duplicateOrderCount 条消息序号冲突，恢复时自动顺延重排"
+            val prunedRevisions = mutableMapOf<String, String>()
             staged.conversations { row ->
-                CharacterBackupTransfer.validateRevisions(row, revisionMessageTypes[row.id].orEmpty())
+                val types = revisionMessageTypes[row.id].orEmpty()
+                // 库里存在指向已删除消息的悬空关联，直接校验会 require 失败并拒绝整包，
+                // 这里先修剪，再按修剪后的内容校验。
+                val (pruned, removed) = CharacterBackupTransfer.pruneRevisions(row.revisionsJson, types)
+                if (removed > 0) {
+                    prunedRevisions[row.id] = pruned
+                    warnings += "会话「${row.title}」有 $removed 条正文关联指向已删除的消息，恢复时已修剪"
+                }
+                CharacterBackupTransfer.validateRevisions(row.copy(revisionsJson = pruned), types)
             }
             var duplicateCheckpointCount = 0
             var orphanCheckpointCount = 0
@@ -118,6 +129,7 @@ internal object EtaBackupValidation {
                 nextSortIndex = nextSortIndex,
                 skippedProviderIds = skippedProviders,
                 memoryMd = memory,
+                prunedRevisions = prunedRevisions,
             )
         } catch (failure: IllegalArgumentException) {
             if (failure is EtaBackupException) throw failure
