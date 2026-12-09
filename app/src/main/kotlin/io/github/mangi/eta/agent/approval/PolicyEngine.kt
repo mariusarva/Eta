@@ -12,6 +12,9 @@ package io.github.mangi.eta.agent.approval
  */
 internal object PolicyEngine {
 
+    /** 工作区 shell：危险命令已由硬红线覆盖，智能审批下不值得每次都打断。 */
+    private val shellTools = setOf("terminal", "terminal_job", "terminal_daemon")
+
     fun evaluate(
         toolName: String,
         argumentsJson: String,
@@ -26,9 +29,11 @@ internal object PolicyEngine {
         }
         return when (mode) {
             AgentPermissionMode.FULL_ACCESS -> PolicyVerdict.Allow
-            AgentPermissionMode.SMART_APPROVAL ->
-                if (assessment.risk.allowedInSmartMode) PolicyVerdict.Allow
-                else PolicyVerdict.AskUser(assessment)
+            AgentPermissionMode.SMART_APPROVAL -> when {
+                assessment.risk.allowedInSmartMode -> PolicyVerdict.Allow
+                toolName in shellTools -> PolicyVerdict.Allow
+                else -> PolicyVerdict.AskUser(assessment)
+            }
             AgentPermissionMode.MANUAL_APPROVAL ->
                 if (assessment.risk == ApprovalRisk.SAFE) PolicyVerdict.Allow
                 else PolicyVerdict.AskUser(assessment)

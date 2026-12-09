@@ -62,6 +62,28 @@ class PolicyEngineTest {
     }
 
     @Test
+    fun smartApprovalAllowsShellButStillAsksForWrites() {
+        // 实测发现：智能审批下每次 terminal 都弹窗会让日常使用不可用，
+        // 危险命令由硬红线兜底，因此 shell 直接放行。
+        assertEquals(
+            PolicyVerdict.Allow,
+            PolicyEngine.evaluate("terminal", """{"command":"ls"}""", AgentPermissionMode.SMART_APPROVAL),
+        )
+        assertTrue(
+            PolicyEngine.evaluate("edit_file", "{}", AgentPermissionMode.SMART_APPROVAL)
+                is PolicyVerdict.AskUser,
+        )
+    }
+
+    @Test
+    fun manualApprovalStillAsksForShell() {
+        assertTrue(
+            PolicyEngine.evaluate("terminal", """{"command":"ls"}""", AgentPermissionMode.MANUAL_APPROVAL)
+                is PolicyVerdict.AskUser,
+        )
+    }
+
+    @Test
     fun argumentsSummaryIsTruncated() {
         val long = "{\"command\":\"" + "a".repeat(400) + "\"}"
         val summary = PolicyEngine.summarizeArguments(long)
