@@ -220,8 +220,7 @@ internal fun DataBackupScreen(
                     val input = context.contentResolver.openInputStream(uri)
                         ?: error(context.getString(R.string.data_backup_file_open_failed))
                     val summary = input.use { onImport(it) }
-                    // 全量包：私有文件已落暂存区，必须重启才生效，提示要明确。
-                    val message = if (summary.pendingRestart) {
+                    val base = if (summary.pendingRestart) {
                         context.getString(
                             R.string.data_backup_imported_restart,
                             summary.conversationCount,
@@ -234,7 +233,20 @@ internal fun DataBackupScreen(
                             summary.providerCount,
                         )
                     }
-                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                    val notes = buildList {
+                        if (summary.droppedFields.isNotEmpty()) {
+                            add("备份里有当前版本不认识的字段（${summary.droppedFields.joinToString("、")}），已忽略")
+                        }
+                        addAll(summary.warnings)
+                        if (summary.pendingRestart) {
+                            add("私有文件已解包到暂存区，需要重启 App 才会覆盖到正式目录")
+                        }
+                    }
+                    if (notes.isEmpty()) {
+                        Toast.makeText(context, base, Toast.LENGTH_LONG).show()
+                    } else {
+                        showImportReport(context, base, notes, summary.pendingRestart)
+                    }
                 } catch (throwable: Throwable) {
                     showFailure(throwable)
                 } finally {
@@ -799,3 +811,38 @@ private fun autoStatusLabel(settings: AutoBackupSettings): String = when {
 
 private fun defaultBackupFileName(): String =
     "Eta-backup-${SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())}.eta-backup.json"
+
+/**
+ * 恢复完成后的诊断报告。
+ *
+ * 之前恢复「看起来没反应」或「数据少了」时，用户拿不到任何线索：
+ * 超长字段被静默跳过、未知字段被丢弃、私有文件要重启才生效，全都没有提示。
+ * 这里一次性把摘要和逐条说明摆出来，需要重启的直接给按钮。
+ */
+private fun showImportReport(
+    context: Context,
+    title: String,
+    notes: List<String>,
+    needsRestart: Boolean,
+) {
+    val body = notes.joinToString("\n\n") { "• $it" }
+    val builder = android.app.AlertDialog.Builder(context)
+        .setTitle(title)
+        .setMessage(body)
+        .setPositiveButton(if (needsRestart) "立即重启" else "知道了") { _, _ ->
+            if (needsRestart) restartApp(context)
+        }
+    if (needsRestart) builder.setNegativeButton("稍后", null)
+    runCatching { builder.show() }
+        .onFailure {
+            Toast.makeText(context, "$title\n$body", Toast.LENGTH_LONG).show()
+        }
+}
+
+/** 重启到主界面：先起 launcher intent，再结束当前进程，确保 applyPendingRestore 跑在 Room 打开之前。 */
+private fun restartApp(context: Context) {
+    val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
+    launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+    runCatching { context.startActivity(launch) }
+    android.os.Process.killProcess(android.os.Process.myPid())
+}

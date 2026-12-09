@@ -90,7 +90,19 @@ internal object EtaBackupJsonStreams {
                     AppStrings.get(R.string.backup_err_empty_file, "备份文件为空"),
                 )
             }
+            // 先按魔数给出可操作的提示：gzip/tar 与二进制文件不该被笼统报成「格式无效」。
+            if (first == 0x1F) {
+                throw EtaBackupException(
+                    "这是 gzip/tar 压缩包，不是 Eta 备份文件。请改用 App 内「全量备份」生成的 .eta-fullbackup.zip",
+                )
+            }
+            if (first != '{'.code) {
+                throw EtaBackupException(
+                    "这不是 Eta 备份文件：内容不是 JSON 对象（首字节 0x${first.toString(16)}）",
+                )
+            }
             checked.unread(first)
+            val unknownFields = linkedSetOf<String>()
             JsonReader(checked.reader(Charsets.UTF_8)).use { reader ->
                 JsonWriter(header.writer(Charsets.UTF_8).buffered()).use { writer ->
                     if (reader.peek() == JsonToken.END_DOCUMENT) {
@@ -128,7 +140,10 @@ internal object EtaBackupJsonStreams {
                                 writer.name(name)
                                 copyValue(reader, writer, 0, cancellation::ensureActive)
                             }
-                            else -> reader.skipValue()
+                            else -> {
+                                unknownFields += name
+                                reader.skipValue()
+                            }
                         }
                     }
                     reader.endObject()
@@ -145,7 +160,7 @@ internal object EtaBackupJsonStreams {
             }
             onPhase("read_header")
             val document = header.inputStream().use { json.decodeFromStream<EtaBackupDocument>(it) }
-            return StagedDocument(directory, document)
+            return StagedDocument(directory, document, unknownFields.toList())
         } catch (failure: Throwable) {
             removeDirectory(directory)
             if (failure is CancellationException || failure is EtaBackupException || failure is Error) throw failure
@@ -156,7 +171,12 @@ internal object EtaBackupJsonStreams {
         }
     }
 
-    class StagedDocument(private val directory: File, val header: EtaBackupDocument) : AutoCloseable {
+    class StagedDocument(
+        private val directory: File,
+        val header: EtaBackupDocument,
+        /** 备份里存在、但当前版本不认识的顶层字段；恢复时会被忽略。 */
+        val unknownFields: List<String> = emptyList(),
+    ) : AutoCloseable {
         suspend fun conversations(action: suspend (ConversationEntity) -> Unit) = records(CONVERSATIONS, action)
         suspend fun messages(action: suspend (ConversationMessageEntity) -> Unit) = records(MESSAGES, action)
         suspend fun checkpoints(action: suspend (ConversationContextCheckpointEntity) -> Unit) = records(CHECKPOINTS, action)

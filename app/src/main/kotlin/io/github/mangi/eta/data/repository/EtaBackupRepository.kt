@@ -2,6 +2,7 @@ package io.github.mangi.eta.data.repository
 
 import android.content.Context
 import androidx.room.withTransaction
+import io.github.mangi.eta.data.db.ConversationCategoryEntity
 import io.github.mangi.eta.data.db.ConversationContextCheckpointEntity
 import io.github.mangi.eta.data.db.ConversationEntity
 import io.github.mangi.eta.data.db.ConversationMessageEntity
@@ -49,6 +50,8 @@ internal data class EtaBackupDocument(
     val selectedProviderId: String? = null,
     val selectedModelId: String? = null,
     val conversations: List<ConversationEntity> = emptyList(),
+    /** 会话分类；旧版备份没有这个字段，恢复后分类列表为空，会话回落默认分类。 */
+    val conversationCategories: List<ConversationCategoryEntity> = emptyList(),
     val messages: List<ConversationMessageEntity> = emptyList(),
     val contextCheckpoints: List<ConversationContextCheckpointEntity> = emptyList(),
     val conversationState: ConversationStateEntity? = null,
@@ -90,6 +93,14 @@ internal data class EtaBackupSummary(
     val characterCount: Int = 0,
     /** 全量包恢复后，私有文件已落暂存区，需要重启应用才生效。 */
     val pendingRestart: Boolean = false,
+    /** 备份里存在、但当前版本不认识、恢复时被忽略的顶层字段。 */
+    val droppedFields: List<String> = emptyList(),
+    /** 恢复过程中自动跳过或修复的项目，直接展示给用户。 */
+    val warnings: List<String> = emptyList(),
+    /** 导出时因超长被占位替换的文本字段数。 */
+    val skippedTextCount: Int = 0,
+    /** 导出时因过大被剥离的图片数。 */
+    val strippedImageCount: Int = 0,
 )
 
 internal class EtaBackupException(message: String, cause: Throwable? = null) :
@@ -115,6 +126,15 @@ internal object EtaBackupRepository {
     /** journal 是运行时 transcript 缓存，备份时上限更低；对话内容本身在 messages 里。 */
     private const val BACKUP_JOURNAL_MAX_CHARS = 2_000_000
 
+    /** 内嵌图片超过这个字符数就整条剥离，避免单张图把备份撑到几百 MB。 */
+    private const val BACKUP_IMAGES_MAX_CHARS = 2_000_000
+
+    /** 超长文本被跳过时写入的占位，恢复后能看出是备份阶段截断的。 */
+    private const val SKIPPED_TEXT_PLACEHOLDER = "[该字段在备份时超过长度上限，未包含正文]"
+
+    /** 恢复时批量插入的消息条数；4 万条量级上单条 insert 的开销很明显。 */
+    private const val RESTORE_MESSAGE_BATCH = 500
+
     suspend fun export(context: Context, output: OutputStream): EtaBackupSummary = withContext(Dispatchers.IO) {
         var phase = "prepare_export"
         try {
@@ -139,9 +159,19 @@ internal object EtaBackupRepository {
                     writer.value("selectedModelId", String.serializer().nullable, settings.selectedModelId)
                     writer.value("conversationState", ConversationStateEntity.serializer().nullable, dao.state())
                     writer.value("memoryMd", String.serializer(), memory)
+                    // 分类必须排在会话前面：会话的 categoryId 依赖它，旧版没有该字段时为空列表。
+                    runCatching { dao.categories() }.getOrDefault(emptyList()).let { categories ->
+                        writer.value(
+                            "conversationCategories",
+                            ListSerializer(ConversationCategoryEntity.serializer()),
+                            categories,
+                        )
+                    }
                     val boundAvatars = linkedMapOf<String, String?>()
                     var conversationCount = 0
                     var messageCount = 0
+                    var skippedTextCount = 0
+                    var strippedImageCount = 0
                     phase = "export_conversations"
                     writer.beginArray(EtaBackupJsonStreams.CONVERSATIONS)
                     exportRows({ dao.conversationEntityRowsPage(EXPORT_PAGE_SIZE, it) }) { raw ->
@@ -156,9 +186,27 @@ internal object EtaBackupRepository {
                     phase = "export_messages"
                     writer.beginArray(EtaBackupJsonStreams.MESSAGES)
                     exportRows({ dao.allMessageRowsPage(EXPORT_PAGE_SIZE, it) }) { raw ->
+                        val restored = dao.restoreMessage(raw, textMaxChars = BACKUP_TEXT_MAX_CHARS)
+                        // 超长字段在 restore 阶段被跳过时会变成空串，用户看不到任何提示。
+                        // 这里换成占位文本，恢复后一眼能看出「这条是备份时截断的」。
+                        var content = restored.content
+                        if (content.isEmpty() && raw.content.isNotEmpty()) {
+                            content = SKIPPED_TEXT_PLACEHOLDER
+                            skippedTextCount++
+                        }
+                        var images = restored.imagesJson
+                        if (images.isEmpty() && raw.imagesJson.isNotEmpty()) {
+                            images = "[]"
+                            strippedImageCount++
+                        } else if (images.length > BACKUP_IMAGES_MAX_CHARS) {
+                            // 内嵌 base64 是备份体积爆炸的主因：单条 277KB 的图能把包撑到 100MB+。
+                            // 超出阈值的整条剥离，只保留 imageCount，让包体可控。
+                            images = "[]"
+                            strippedImageCount++
+                        }
                         writer.record(
                             ConversationMessageEntity.serializer(),
-                            dao.restoreMessage(raw, textMaxChars = BACKUP_TEXT_MAX_CHARS),
+                            restored.copy(content = content, imagesJson = images),
                         )
                         messageCount++
                     }
@@ -204,8 +252,16 @@ internal object EtaBackupRepository {
                         ConversationTitleSettings.serializer().nullable,
                         titleSettings,
                     )
-                    EtaBackupSummary(providers.size, providers.sumOf { it.models.size }, conversationCount,
-                        messageCount, memory.toByteArray(Charsets.UTF_8).size, roleplay.characters.size)
+                    EtaBackupSummary(
+                        providers.size,
+                        providers.sumOf { it.models.size },
+                        conversationCount,
+                        messageCount,
+                        memory.toByteArray(Charsets.UTF_8).size,
+                        roleplay.characters.size,
+                        skippedTextCount = skippedTextCount,
+                        strippedImageCount = strippedImageCount,
+                    )
                 }
             }
         } catch (failure: Throwable) {
@@ -225,7 +281,8 @@ internal object EtaBackupRepository {
             val appContext = context.applicationContext
             EtaBackupJsonStreams.stage(appContext, input) { phase = it }.use { staged ->
                 phase = "validate_import"
-                val summary = EtaBackupValidation.validate(staged)
+                val plan = EtaBackupValidation.validate(staged)
+                val summary = plan.summary
                 val document = staged.header
                 val database = EtaDatabase.get(appContext)
                 val previousMemory = AgentMemoryRepository.snapshot().content
@@ -235,9 +292,11 @@ internal object EtaBackupRepository {
                 phase = "restore_assets"
                 val avatarPaths = document.roleplay?.let { CharacterBackupTransfer.restoreAssets(appContext, it) }.orEmpty()
                 val cancellation = currentCoroutineContext()
-                val oauthProviders = document.providers.map { it.provider }
+                // 认证方式不受支持的 provider 已在校验阶段标记，恢复时整条跳过。
+                val restorableProviders = document.providers.filterNot { it.provider.id in plan.skippedProviderIds }
+                val oauthProviders = restorableProviders.map { it.provider }
                     .filter { ProviderAuthModes.isOAuth(it.authMode) }
-                val credentialIds = document.providers.mapTo(linkedSetOf()) { it.provider.id }
+                val credentialIds = restorableProviders.mapTo(linkedSetOf()) { it.provider.id }
                 // 显式检查原任务取消，使 Room 提交到凭据清理之间不留下被取消打断的空隙。
                 withContext(NonCancellable) {
                     var memoryWriteStarted = false
@@ -246,7 +305,7 @@ internal object EtaBackupRepository {
                             cancellation.ensureActive()
                             phase = "restore_providers"
                             credentialIds += database.providerDao().providers().map { it.provider.id }
-                            database.providerDao().replaceAll(document.providers.map {
+                            database.providerDao().replaceAll(restorableProviders.map {
                                 ProviderWithModelsSeed(it.provider.awaitingCredentialCleanup(), it.models)
                             })
                             val dao = database.conversationDao()
@@ -255,22 +314,58 @@ internal object EtaBackupRepository {
                             dao.deleteContextCheckpoints()
                             dao.deleteConversations()
                             dao.deleteState()
+                            phase = "restore_categories"
+                            // 分类是会话 categoryId 的宿主；旧备份没有该字段时这里清空后为空，
+                            // 会话会回落默认分类，和以前行为一致。
+                            runCatching { dao.categories() }.getOrDefault(emptyList()).forEach { dao.deleteCategory(it.id) }
+                            document.conversationCategories.forEach { category ->
+                                if (category.id.isNotBlank()) dao.upsertCategory(category)
+                            }
                             phase = "restore_conversations"
                             staged.conversations { row ->
                                 cancellation.ensureActive()
                                 dao.insertConversations(listOf(CharacterBackupTransfer.remapConversation(row, avatarPaths)))
                             }
+                            // 恢复阶段按校验阶段的同一规则过滤：孤儿消息、重复 ID 直接跳过，
+                            // 序号冲突的从该会话最大序号往后顺延，不再让整包失败。
                             phase = "restore_messages"
-                            staged.messages {
+                            val seenMessageIds = mutableSetOf<String>()
+                            val usedPositions = mutableSetOf<Pair<String, Int>>()
+                            val nextSortIndex = plan.nextSortIndex.toMutableMap()
+                            val messageBuffer = ArrayList<ConversationMessageEntity>(RESTORE_MESSAGE_BATCH)
+                            staged.messages { row ->
                                 cancellation.ensureActive()
-                                dao.insertMessages(listOf(it))
+                                if (row.conversationId !in plan.conversationIds) return@messages
+                                if (row.id.isBlank() || !seenMessageIds.add(row.id)) return@messages
+                                val position = row.conversationId to row.sortIndex
+                                val adjusted = if (usedPositions.add(position)) {
+                                    row
+                                } else {
+                                    var next = nextSortIndex[row.conversationId] ?: (row.sortIndex + 1)
+                                    while (!usedPositions.add(row.conversationId to next)) next++
+                                    nextSortIndex[row.conversationId] = next + 1
+                                    row.copy(sortIndex = next)
+                                }
+                                messageBuffer += adjusted
+                                if (messageBuffer.size >= RESTORE_MESSAGE_BATCH) {
+                                    dao.insertMessages(messageBuffer.toList())
+                                    messageBuffer.clear()
+                                }
+                            }
+                            if (messageBuffer.isNotEmpty()) {
+                                dao.insertMessages(messageBuffer.toList())
+                                messageBuffer.clear()
                             }
                             phase = "restore_checkpoints"
-                            staged.checkpoints {
+                            staged.checkpoints { row ->
                                 cancellation.ensureActive()
-                                dao.insertContextCheckpoints(listOf(it))
+                                if (row.conversationId !in plan.conversationIds) return@checkpoints
+                                // @Upsert：同一会话多次出现时后写覆盖，等价于保留最后一条。
+                                dao.insertContextCheckpoints(listOf(row))
                             }
-                            document.conversationState?.let { dao.insertState(it) }
+                            document.conversationState
+                                ?.takeIf { it.selectedConversationId in plan.conversationIds }
+                                ?.let { dao.insertState(it) }
                             phase = "restore_roleplay"
                             document.roleplay?.let { roleplay ->
                                 database.characterDao().replaceAll(
@@ -280,7 +375,7 @@ internal object EtaBackupRepository {
                             phase = "restore_memory"
                             cancellation.ensureActive()
                             memoryWriteStarted = true
-                            AgentMemoryRepository.replaceAll(document.memoryMd)
+                            AgentMemoryRepository.replaceAll(plan.memoryMd)
                             document.roleplay?.let { CharacterBackupTransfer.restoreMemories(appContext, it) }
                             cancellation.ensureActive()
                         }
@@ -324,7 +419,10 @@ internal object EtaBackupRepository {
                     }
                     try {
                         phase = "restore_settings"
-                        SettingsDataStore.setSelection(document.selectedProviderId, document.selectedModelId)
+                        SettingsDataStore.setSelection(
+                            document.selectedProviderId?.takeIf { it !in plan.skippedProviderIds },
+                            document.selectedModelId?.takeIf { document.selectedProviderId !in plan.skippedProviderIds },
+                        )
                         SettingsDataStore.setOfficialModelCatalogRevision(document.catalogRevision)
                         ProviderRepository.ensureBuiltInsMerged()
                         ProviderRepository.repairSelection()
@@ -347,7 +445,9 @@ internal object EtaBackupRepository {
     }
 
     suspend fun inspect(context: Context, input: InputStream): EtaBackupSummary = withContext(Dispatchers.IO) {
-        EtaBackupJsonStreams.stage(context.applicationContext, input).use { EtaBackupValidation.validate(it) }
+        EtaBackupJsonStreams.stage(context.applicationContext, input).use {
+            EtaBackupValidation.validate(it).summary
+        }
     }
 
     private suspend fun <T> exportRows(load: suspend (Int) -> List<T>, write: suspend (T) -> Unit) {
