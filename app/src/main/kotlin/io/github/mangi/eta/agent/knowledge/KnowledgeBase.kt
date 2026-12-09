@@ -20,6 +20,9 @@ internal object KnowledgeBase {
     private const val MAX_CONTENT = 200_000
     private const val SNIPPET_RADIUS = 120
 
+    /** 单字兜底时忽略的高频虚词，否则「的/是/在」会把所有文档都拉进来。 */
+    private val stopChars = "的了是在和有就不我你他她它这那什么怎么为与及等把被让给对从向于".toSet()
+
     data class Hit(val id: String, val title: String, val score: Double, val snippet: String)
 
     fun ingest(context: Context, title: String, content: String, id: String? = null): JSONObject {
@@ -52,7 +55,14 @@ internal object KnowledgeBase {
             if (content.isBlank()) return@mapNotNull null
             var score = 0.0
             terms.forEach { term ->
-                score += countOccurrences(content, term) * term.length
+                val hit = countOccurrences(content, term)
+                score += hit * term.length
+                // 中文近义/别名兜不住（「缺少」不会匹配「缺失」），退回单字降权兜底。
+                if (hit == 0 && term.length >= 2 && term.any { it.code > 0x2E80 }) {
+                    term.filterNot { it in stopChars }.forEach { ch ->
+                        score += countOccurrences(content, ch.toString()) * 0.3
+                    }
+                }
             }
             if (score <= 0.0) return@mapNotNull null
             // 长度归一：避免长文档无脑霸榜
