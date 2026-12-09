@@ -83,7 +83,11 @@ internal object EtaFullBackupArchive {
         // 复制 databases/ 前必须把 WAL 落盘：否则 eta.db 是旧快照、新数据还在 -wal 里，
         // 而恢复端会删掉 -wal（避免旧库配新日志），那部分数据就丢了。
         EtaDatabase.checkpointForBackup(appContext)
-        val zip = ZipOutputStream(output.buffered(), Charsets.UTF_8)
+        // 缓冲流必须自己持有引用：ZipOutputStream 包了一层 BufferedOutputStream，
+        // 只调用 finish() 而不 flush 时，中央目录尾部与 EOCD 会留在缓冲里丢失，
+        // 生成的包用标准 unzip 打不开（App 的 ZipInputStream 能顺序读，所以一直没暴露）。
+        val buffered = output.buffered()
+        val zip = ZipOutputStream(buffered, Charsets.UTF_8)
         try {
             onPhase("full_json")
             zip.putNextEntry(ZipEntry(JSON_ENTRY).apply { time = System.currentTimeMillis() })
@@ -145,6 +149,9 @@ internal object EtaFullBackupArchive {
             throw error
         } finally {
             runCatching { zip.finish() }
+            // finish() 只把中央目录写进 BufferedOutputStream，不 flush 就会丢尾部（含 EOCD）。
+            runCatching { zip.flush() }
+            runCatching { buffered.flush() }
         }
         EtaFullBackupSummary(
             conversationCount = conversations,
@@ -172,6 +179,7 @@ internal object EtaFullBackupArchive {
         privateRoot.mkdirs()
         var fileCount = 0
         var byteCount = 0L
+        var manifestPrivateFiles = -1
         val buffer = ByteArray(DEFAULT_BUFFER_SIZE * 4)
         ZipInputStream(input.buffered()).use { zip ->
             while (true) {
@@ -192,6 +200,13 @@ internal object EtaFullBackupArchive {
                     continue
                 }
                 if (!name.startsWith("$PRIVATE_DIR/")) {
+                    // manifest 声明的 privateFiles 用来判断包是否完整：
+                    // 旧版本导出缺 flush，EOCD 丢失，ZipInputStream 读到断点就静默结束。
+                    if (entry.name.substringAfterLast('/') == MANIFEST_ENTRY) {
+                        val text = zip.readBytes().toString(Charsets.UTF_8)
+                        manifestPrivateFiles = Regex("\"privateFiles\"\\s*:\\s*(\\d+)")
+                            .find(text)?.groupValues?.get(1)?.toIntOrNull() ?: -1
+                    }
                     zip.closeEntry()
                     continue
                 }
@@ -218,6 +233,12 @@ internal object EtaFullBackupArchive {
                 zip.closeEntry()
                 fileCount++
             }
+        }
+        if (manifestPrivateFiles >= 0 && fileCount < manifestPrivateFiles) {
+            AndroidAgentLogger.warn(
+                "Full backup incomplete: files=$fileCount manifest=$manifestPrivateFiles " +
+                    "(旧版导出缺 EOCD，尾部条目可能丢失)",
+            )
         }
         EtaFullBackupSummary(privateFiles = fileCount, privateBytes = byteCount, totalBytes = byteCount)
     }
