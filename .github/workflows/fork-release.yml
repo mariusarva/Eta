@@ -20,6 +20,8 @@ on:
 
 permissions:
   contents: read
+  # 末尾「清理旧 run」要删运行记录，只读 token 会 403 且被 if 吞掉
+  actions: write
 
 concurrency:
   group: fork-release-${{ github.ref }}
@@ -102,3 +104,24 @@ jobs:
           archive: false
           if-no-files-found: error
           retention-days: 14
+
+      # 只保留最近一次「成功」的 run：失败 run 没有产物，留着占名额没意义。
+      # 删 run 会连带删它的 artifact，所以保留那一条正是为了还能取上一版回退包。
+      - name: 🧹 清理旧的工作流运行记录
+        if: always()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          runs=$(gh run list --workflow="fork-release.yml" --limit=200 \
+                   --json databaseId,status,conclusion)
+          keep=$(printf '%s' "$runs" | jq -r '[.[] | select(.conclusion == "success")][0].databaseId // empty')
+          ids=$(printf '%s' "$runs" \
+                  | jq -r --arg keep "$keep" \
+                      '.[] | select(.status == "completed") | select((.databaseId|tostring) != $keep) | .databaseId')
+          n=0; failed=0
+          for id in $ids; do
+            if gh run delete "$id" >/dev/null 2>&1; then n=$((n+1)); else failed=$((failed+1)); fi
+          done
+          echo "kept run: ${keep:-<none>}；deleted $n completed run(s)，失败 $failed"
