@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.data.model.AppearanceUiStyle
@@ -56,20 +57,44 @@ internal fun Modifier.glassCapsule(
 ): Modifier {
     val isCoui = LocalUiStyle.current == AppearanceUiStyle.COUI
     val dark = MiuixTheme.colorScheme.surface.luminance() < 0.5f
-    return if (isCoui) {
-        this
-            .background(fallbackColor, shape)
-            .border(0.5.dp, borderColor, shape)
-    } else {
-        this.glassPanel(
-            backdrop = null,
-            shape = shape,
-            style = GlassDefaults.style(dark),
-            material = GlassTopAppBarDefaults.buttonMaterial(),
-            stroke = GlassTopAppBarDefaults.buttonStroke(),
-            shadow = GlassShadows.Regular,
-            shading = false,
-            fallback = Modifier.background(fallbackColor, shape),
+    // 玻璃只在面积小的圆钮上靠高光显色；放到宽胶囊上，高光被面积摊薄，
+    // 底色又来自半透明容器色，结果就是「面积越大越像没有背景」。
+    // 所以底必须由这一层不透明填充保证，玻璃只负责叠质感。
+    val solid = fallbackColor.solidOver(MiuixTheme.colorScheme.surface)
+    return this
+        .background(solid, shape)
+        .then(
+            if (isCoui) {
+                Modifier.border(0.5.dp, borderColor, shape)
+            } else {
+                Modifier.glassPanel(
+                    backdrop = null,
+                    shape = shape,
+                    style = GlassDefaults.style(dark),
+                    material = GlassTopAppBarDefaults.buttonMaterial(),
+                    stroke = GlassTopAppBarDefaults.buttonStroke(),
+                    shadow = GlassShadows.Regular,
+                    shading = false,
+                    fallback = Modifier,
+                )
+            },
         )
-    }
 }
+
+/**
+ * 输入栏胶囊/圆钮的统一底色。
+ *
+ * 不能直接用 `surfaceContainer`：浅色主题下它可能与 `surface` 相等，
+ * 铺在输入框卡片上就是白上铺白，看起来正是「背景丢了」。
+ * 这里改成与卡片底（浅色 F5F6F8）明确区分的一档：浅色取纯白，深色取高一级容器色。
+ */
+@Composable
+internal fun chatInputControlSurface(): Color {
+    val colors = MiuixTheme.colorScheme
+    return if (colors.surface.luminance() < 0.5f) colors.surfaceContainerHigh else Color.White
+}
+
+/** 带透明度的容器色先合成到底色上，避免填充层本身也是半透明。 */
+private fun Color.solidOver(base: Color): Color =
+    if (alpha >= 0.999f) this else compositeOver(base)
+

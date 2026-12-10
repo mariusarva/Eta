@@ -507,7 +507,7 @@ internal fun SpeechDictationButton(
                 .size(ChatInputControlVisualSize)
                 .glassCapsule(
                     shape = GlassShape(ChatInputControlVisualSize / 2),
-                    fallbackColor = MiuixTheme.colorScheme.surfaceContainer,
+                    fallbackColor = chatInputControlSurface(),
                     borderColor = MiuixTheme.colorScheme.outline.copy(alpha = 0.45f),
                 ),
             contentAlignment = Alignment.Center,

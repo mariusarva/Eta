@@ -398,7 +398,7 @@ internal fun AgentChatInputBar(
         val inputCardShape = remember { RoundedCornerShape(24.dp) }
         val isDark = MiuixTheme.colorScheme.surface.luminance() < 0.5f
         // 输入栏操作键统一材质：与胶囊同一套（MIUIX 玻璃 / COUI 容器底），不再是主色块
-        val actionBg = MiuixTheme.colorScheme.surfaceContainer
+        val actionBg = chatInputControlSurface()
         val actionBorder = MiuixTheme.colorScheme.outline.copy(alpha = 0.45f)
         val actionTint = MiuixTheme.colorScheme.onSurface
         val miuixInputBg = if (!isDark && MiuixTheme.colorScheme.surfaceContainer == MiuixTheme.colorScheme.surface) {
@@ -896,7 +896,7 @@ private fun ThinkingEffortChip(
                 .widthIn(max = 78.dp)
                 .glassCapsule(
                     shape = GlassShape(ChatInputControlVisualSize / 2),
-                    fallbackColor = colors.surfaceContainer,
+                    fallbackColor = chatInputControlSurface(),
                     borderColor = colors.outline.copy(alpha = 0.45f),
                 )
                 .then(
@@ -971,7 +971,7 @@ private fun ThinkingEffortChip(
                                         .widthIn(max = 78.dp)
                                         .glassCapsule(
                                             shape = GlassShape(ChatInputControlVisualSize / 2),
-                                            fallbackColor = colors.surfaceContainer,
+                                            fallbackColor = chatInputControlSurface(),
                                             borderColor = colors.outline.copy(alpha = 0.45f),
                                         )
                                         .padding(horizontal = 9.dp, vertical = 4.dp),

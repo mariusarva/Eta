@@ -64,7 +64,7 @@ internal fun RunAndApprovalChip(
                 .size(ChatInputControlVisualSize)
                 .glassCapsule(
                     shape = GlassShape(ChatInputControlVisualSize / 2),
-                    fallbackColor = colors.surfaceContainer,
+                    fallbackColor = chatInputControlSurface(),
                     borderColor = colors.outline.copy(alpha = 0.45f),
                 )
                 .clickable {
