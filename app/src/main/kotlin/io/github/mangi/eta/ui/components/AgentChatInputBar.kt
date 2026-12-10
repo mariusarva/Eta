@@ -899,11 +899,14 @@ private fun ThinkingEffortChip(
                     fallbackColor = chatInputControlSurface(),
                     borderColor = colors.outline.copy(alpha = 0.45f),
                 )
+                // 反馈层恒开：couiButtonFeedback / glassPress 在 enabled=false 时会整体压低不透明度，
+                // 而运行中输入栏把 interactive 置成 false，结果只有「执行中」这一颗胶囊背景变淡、看起来消失。
+                // 是否响应点击仍由下面 clickable 的 enabled 控制。
                 .then(
                     if (isCoui) {
-                        Modifier.couiButtonFeedback(isDark, interactionSource, enabled = interactive)
+                        Modifier.couiButtonFeedback(isDark, interactionSource, enabled = true)
                     } else {
-                        Modifier.glassPress(interactionSource, enabled = interactive)
+                        Modifier.glassPress(interactionSource, enabled = true)
                     },
                 )
                 .clickable(

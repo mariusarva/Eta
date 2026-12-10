@@ -21,8 +21,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 输入栏所有操作键的统一视觉直径（圆钮直径 / 胶囊高度）。
  *
  * 之前各键各用一套数字：附件与麦克风 34dp、暂停与发送 28dp、审批 28dp，
- * 玻璃 shader 在不同直径上的高光与投影落点不同，肉眼就是「一样白但不一样厚」。
- * 统一到一个值后，材质、描边、阴影的几何条件完全一致。
+ * 尺寸不同会连带材质表现不同。统一到一个值后，材质、描边、阴影的几何条件一致。
  */
 internal val ChatInputControlVisualSize = 26.dp
 
@@ -40,14 +39,9 @@ internal val ChatInputControlGlyphSize = 15.dp
 /**
  * 输入栏胶囊/圆钮的统一材质。
  *
- * MIUIX：静态玻璃（`backdrop = null`）。不接整页 backdrop 是有原因的——
- * 那会采样到组件自身，RenderThread 递归爆栈（项目里已有注释记着这个坑）；
- * 传 null 走静态玻璃外观（描边 + 半透明填充 + 阴影），稳定且跨页面切换不残留旧帧。
- *
- * COUI：没有玻璃体系，用不透明容器底 + 细分隔描边，与输入框卡片同一套材质。
- *
- * 之前这里试过 `primary.copy(alpha = 0.10f)`，浅色主题下铺在白底上几乎是白色，
- * 看起来像「背景丢了」；改用材质后就不再依赖主色透明度。
+ * 底必须由这一层不透明填充（[fallbackColor] 经 [solidOver] 合成）保证，
+ * 玻璃只叠质感：宽胶囊的高光会被面积摊薄，若底也依赖半透明容器色，
+ * 大面积下就会看起来「背景丢了」。
  */
 @Composable
 internal fun Modifier.glassCapsule(
@@ -57,9 +51,6 @@ internal fun Modifier.glassCapsule(
 ): Modifier {
     val isCoui = LocalUiStyle.current == AppearanceUiStyle.COUI
     val dark = MiuixTheme.colorScheme.surface.luminance() < 0.5f
-    // 玻璃只在面积小的圆钮上靠高光显色；放到宽胶囊上，高光被面积摊薄，
-    // 底色又来自半透明容器色，结果就是「面积越大越像没有背景」。
-    // 所以底必须由这一层不透明填充保证，玻璃只负责叠质感。
     val solid = fallbackColor.solidOver(MiuixTheme.colorScheme.surface)
     return this
         .background(solid, shape)
@@ -97,4 +88,3 @@ internal fun chatInputControlSurface(): Color {
 /** 带透明度的容器色先合成到底色上，避免填充层本身也是半透明。 */
 private fun Color.solidOver(base: Color): Color =
     if (alpha >= 0.999f) this else compositeOver(base)
-
