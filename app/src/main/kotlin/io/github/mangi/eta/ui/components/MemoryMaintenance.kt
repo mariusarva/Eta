@@ -2,52 +2,99 @@ package io.github.mangi.eta.ui.components
 
 import android.content.Context
 import java.io.File
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * 应用级内存清理结果。
+ * 内存清理结果。
  *
- * [cacheFreedBytes] 是删掉的缓存文件体积，[javaHeapFreedBytes] 是一次 GC 后本进程堆占用的下降量。
- * 两者都不是「系统可用内存」，普通应用拿不到那项权限。
+ * - [systemFreedBytes]：Root 通道真正回收的系统可用内存（`MemAvailable` 的前后差值）
+ * - [cacheFreedBytes]：删掉的缓存文件体积
+ * - [javaHeapFreedBytes]：本进程一次 GC 后堆占用下降量
  */
 internal data class MemoryCleanResult(
     val cacheFreedBytes: Long,
     val javaHeapFreedBytes: Long,
+    val systemFreedBytes: Long = 0L,
+    val usedRoot: Boolean = false,
 ) {
-    val totalFreedBytes: Long get() = cacheFreedBytes + javaHeapFreedBytes
+    val totalFreedBytes: Long get() = cacheFreedBytes + javaHeapFreedBytes + systemFreedBytes
 }
 
 /**
- * 清理本应用能真正清掉的东西：
- * 1. `cacheDir` 下的文件（含 `shared_images` 里待分享/待安装的副本、旧更新包）；
- * 2. 请求一次 GC，回收本进程 Java 堆里的垃圾。
+ * 清理内存。
  *
- * 不做、也做不到的事：回收其它应用的常驻内存（需要杀进程权限），或者改系统内存参数。
- * 所以按钮文案写「清理应用内存」而不是「清理内存」。
+ * **有 Root（Eta 的常态）**：走系统级回收，这是真正意义上的「清理内存」——
+ * 1. `am kill-all`：结束所有后台进程（属于 Android 官方命令，等价于系统设置里的「清理后台」）；
+ * 2. `sync` + `echo 3 > /proc/sys/vm/drop_caches`：丢弃 page cache / dentries / inodes。
+ *
+ * **无 Root**：只能清本应用缓存目录 + 请求 GC，进程与页缓存都碰不到。
+ *
+ * 注意：`am kill-all` 会把其它 App 的后台进程一并结束，它们的后台任务（下载、推送保活）会中断。
+ * 这是「清理内存」的固有代价，按钮文案已写明范围。
  */
 internal suspend fun cleanAppMemory(context: Context): MemoryCleanResult = withContext(Dispatchers.IO) {
     val runtime = Runtime.getRuntime()
-    // GC 前的堆占用只作比较基准；两次 gc() 之间必须留出时间让引用真正释放。
     runtime.gc()
     Thread.sleep(60)
-    val before = runtime.totalMemory() - runtime.freeMemory()
+    val heapBefore = runtime.totalMemory() - runtime.freeMemory()
     val cacheFreed = runCatching { deleteChildren(context.cacheDir) }.getOrDefault(0L)
     runtime.gc()
     Thread.sleep(140)
-    val after = runtime.totalMemory() - runtime.freeMemory()
+    val heapAfter = runtime.totalMemory() - runtime.freeMemory()
+
+    var systemFreed = 0L
+    var usedRoot = false
+    val memBefore = readMemAvailable()
+    if (memBefore != null && cleanSystemMemoryAsRoot()) {
+        usedRoot = true
+        // drop_caches 之后内核回收是异步的，留一点时间再读，否则差值经常是 0。
+        Thread.sleep(450)
+        val memAfter = readMemAvailable()
+        if (memAfter != null) systemFreed = (memAfter - memBefore).coerceAtLeast(0L)
+    }
+
     MemoryCleanResult(
         cacheFreedBytes = cacheFreed,
-        javaHeapFreedBytes = (before - after).coerceAtLeast(0L),
+        javaHeapFreedBytes = (heapBefore - heapAfter).coerceAtLeast(0L),
+        systemFreedBytes = systemFreed,
+        usedRoot = usedRoot,
     )
 }
+
+/** 读 /proc/meminfo 的 MemAvailable（字节）；读不到返回 null。 */
+private fun readMemAvailable(): Long? = runCatching {
+    File("/proc/meminfo").useLines { lines ->
+        lines.firstOrNull { it.startsWith("MemAvailable:") }
+            ?.trim()
+            ?.split(Regex("\\s+"))
+            ?.getOrNull(1)
+            ?.toLongOrNull()
+            ?.times(1024L)
+    }
+}.getOrNull()
+
+/** 以 Root 身份做系统级回收；su 不可用、被拒或超时都返回 false，由调用方回退到应用级清理。 */
+private fun cleanSystemMemoryAsRoot(): Boolean = runCatching {
+    val process = ProcessBuilder(
+        "su",
+        "-c",
+        "am kill-all; sync; echo 3 > /proc/sys/vm/drop_caches",
+    ).redirectErrorStream(true).start()
+    val finished = process.waitFor(8, TimeUnit.SECONDS)
+    if (!finished) {
+        process.destroyForcibly()
+        return@runCatching false
+    }
+    process.exitValue() == 0
+}.getOrDefault(false)
 
 /** 递归删除目录内容但保留目录本身；删不掉的项（被占用）跳过，返回实际删除的字节数。 */
 private fun deleteChildren(dir: File): Long {
     val children = dir.listFiles() ?: return 0L
     var freed = 0L
     for (child in children) {
-        // 保留壁纸/生成图等非缓存资产不在 cacheDir 内，这里整目录清是安全的。
         freed += if (child.isDirectory) {
             val inner = deleteChildren(child)
             if (child.list()?.isEmpty() == true) child.delete()

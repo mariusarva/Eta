@@ -125,10 +125,17 @@ internal fun CapabilityCapsule(
                                 cleaning = false
                                 val text = if (result == null) {
                                     "清理失败"
-                                } else {
-                                    "已清理 " + formatMegabytes(result.totalFreedBytes) +
-                                        "（缓存 " + formatMegabytes(result.cacheFreedBytes) +
-                                        " · 内存 " + formatMegabytes(result.javaHeapFreedBytes) + "）"
+                                } else buildString {
+                                    append("已清理 ").append(formatMegabytes(result.totalFreedBytes))
+                                    append("（")
+                                    if (result.usedRoot) {
+                                        append("系统 ").append(formatMegabytes(result.systemFreedBytes)).append(" · ")
+                                    } else {
+                                        append("无 Root，仅应用内 · ")
+                                    }
+                                    append("缓存 ").append(formatMegabytes(result.cacheFreedBytes))
+                                    append(" · 堆 ").append(formatMegabytes(result.javaHeapFreedBytes))
+                                    append("）")
                                 }
                                     Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
                                 }
@@ -141,7 +148,7 @@ internal fun CapabilityCapsule(
                             text = if (cleaning) {
                                 "清理中…"
                             } else {
-                                "清理应用内存（当前 " + usage.usedPercent + "%）"
+                                "清理内存（当前 " + usage.usedPercent + "%，需 Root 才能清系统缓存）"
                             },
                             style = MiuixTheme.textStyles.button,
                             maxLines = 1,
