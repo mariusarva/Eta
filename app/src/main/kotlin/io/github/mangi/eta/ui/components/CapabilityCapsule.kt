@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -93,10 +92,11 @@ internal fun CapabilityCapsule(
             CapsuleNumber(text = "技能 " + skillEnabled + "/" + skillTotal)
             CapsuleNumber(text = "内存 " + usage.usedPercent + "%", warning = usage.usedPercent >= 85)
         }
-        GlassDialog(
+        // 用 WindowDialog 而不是 GlassDialog：后者有固定最大高度，多出一行按钮就会挤压/裁掉明细；
+        // 这里按内容自适应高度，按钮行出现时容器跟着长高。
+        EtaWindowDialog(
             show = showDetail,
             title = "能力与占用",
-            backdrop = currentGlassOverlayBackdrop(),
             onDismissRequest = { showDetail = false },
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -219,7 +219,7 @@ private fun CapsuleNumber(text: String, warning: Boolean = false) {
 @Composable
 private fun DetailRow(label: String, value: String) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
