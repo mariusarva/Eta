@@ -872,26 +872,28 @@ private fun ThinkingEffortChip(
         }
     }
 
-    Box(modifier = modifier) {
+    Box(
+        // anchor 类 modifier 必须挂在不画玻璃的外层：glassPopupAnchor 与 glassPanel 同链时
+        // 会把玻璃的投影与材质挡掉，表现就是「执行中胶囊只剩一块平板、没有阴影」。
+        // 执行中档位列表从两档变多档 -> binaryToggleTarget 变 null -> 走 transform popup，
+        // 所以只在运行状态下触发，停止后又恢复正常。
+        modifier = modifier
+            .then(
+                if (useTransformPopup) {
+                    Modifier.glassPopupAnchor(anchor = popupAnchor, cornerRadius = 15.dp)
+                } else {
+                    Modifier.couiMenuAnchor(anchor)
+                },
+            )
+            .onGloballyPositioned {
+                val bounds = it.boundsInWindow()
+                chipTopPx = bounds.top
+                chipBottomPx = bounds.bottom
+            },
+    ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
-                .then(
-                    if (useTransformPopup) {
-                        Modifier
-                            .glassPopupAnchor(
-                                anchor = popupAnchor,
-                                cornerRadius = 15.dp,
-                            )
-                            .onGloballyPositioned {
-                                val bounds = it.boundsInWindow()
-                                chipTopPx = bounds.top
-                                chipBottomPx = bounds.bottom
-                            }
-                    } else {
-                        Modifier.couiMenuAnchor(anchor)
-                    },
-                )
                 .heightIn(min = ChatInputControlVisualSize)
                 .widthIn(max = 78.dp)
                 .glassCapsule(
