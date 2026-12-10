@@ -850,12 +850,8 @@ private fun ThinkingEffortChip(
         label = "thinking_border",
     )
 
-    val chipLabel = when (effort) {
-        ReasoningEffort.OFF -> stringResource(R.string.reasoning_chip_off)
-        ReasoningEffort.DEFAULT -> stringResource(R.string.reasoning_chip_default)
-        else -> effort.displayName
-    }
-    val accessibilityLabel = stringResource(R.string.chat_reasoning_effort, effort.displayName)
+    val chipLabel = effort.localizedLabel()
+    val accessibilityLabel = stringResource(R.string.chat_reasoning_effort, effort.localizedLabel())
     val interactionSource = remember { MutableInteractionSource() }
     val useTransformPopup = !isCoui && binaryToggleTarget == null
     val popupLayout = rememberInputBarPopupLayout(
@@ -949,7 +945,7 @@ private fun ThinkingEffortChip(
                         options.map { option ->
                             CouiMenuItem(
                                 value = option,
-                                text = option.displayName,
+                                text = option.localizedLabel(),
                                 selected = option == effort,
                             )
                         }
@@ -993,7 +989,7 @@ private fun ThinkingEffortChip(
                         ) {
                             options.forEach { option ->
                                 GlassPopupItem(
-                                    text = option.displayName,
+                                    text = option.localizedLabel(),
                                     selected = option == effort,
                                     onClick = {
                                         showPopup = false
@@ -1114,3 +1110,17 @@ private fun PendingImageStrip(
 }
 
 private const val PendingImagesGroupKey = "pending_images_strip"
+
+@Composable
+private fun ReasoningEffort.localizedLabel(): String = stringResource(
+    when (this) {
+        ReasoningEffort.OFF -> R.string.reasoning_effort_off
+        ReasoningEffort.DEFAULT -> R.string.reasoning_effort_default
+        ReasoningEffort.MINIMAL -> R.string.reasoning_effort_minimal
+        ReasoningEffort.LOW -> R.string.reasoning_effort_low
+        ReasoningEffort.MEDIUM -> R.string.reasoning_effort_medium
+        ReasoningEffort.HIGH -> R.string.reasoning_effort_high
+        ReasoningEffort.XHIGH -> R.string.reasoning_effort_xhigh
+        ReasoningEffort.MAX -> R.string.reasoning_effort_max
+    },
+)
