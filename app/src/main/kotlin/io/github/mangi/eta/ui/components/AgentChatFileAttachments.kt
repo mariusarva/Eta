@@ -551,47 +551,55 @@ internal fun SentFileReferenceFlow(
     references: List<AgentFileReference>,
     modifier: Modifier = Modifier,
 ) {
-    FlowRow(
+    Column(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         references.forEach { reference ->
-            Row(
-                modifier = Modifier
-                    .height(38.dp)
-                    .widthIn(max = 280.dp)
-                    .squircleSurface(
-                        color = MiuixTheme.colorScheme.surface,
-                        cornerRadius = 12.dp,
+            if (reference.kind == AgentFileReferenceKind.Directory) {
+                // 目录没有可预览内容，保持原来的紧凑胶囊
+                Row(
+                    modifier = Modifier
+                        .height(38.dp)
+                        .widthIn(max = 280.dp)
+                        .squircleSurface(
+                            color = MiuixTheme.colorScheme.surface,
+                            cornerRadius = 12.dp,
+                        )
+                        .squircleBorder(
+                            width = 0.5.dp,
+                            color = MiuixTheme.colorScheme.outline.copy(alpha = 0.45f),
+                            cornerRadius = 12.dp,
+                        )
+                        .padding(horizontal = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.FolderOpen,
+                        contentDescription = null,
+                        modifier = Modifier.size(17.dp),
+                        tint = MiuixTheme.colorScheme.primary,
                     )
-                    .squircleBorder(
-                        width = 0.5.dp,
-                        color = MiuixTheme.colorScheme.outline.copy(alpha = 0.45f),
-                        cornerRadius = 12.dp,
+                    Text(
+                        text = reference.displayName + "/",
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
-                    .padding(horizontal = 11.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(
-                    imageVector = if (reference.kind == AgentFileReferenceKind.Directory) {
-                        Icons.Rounded.FolderOpen
-                    } else {
-                        Icons.Rounded.Description
-                    },
-                    contentDescription = null,
-                    modifier = Modifier.size(17.dp),
-                    tint = MiuixTheme.colorScheme.primary,
-                )
-                Text(
-                    text = reference.displayName +
-                        if (reference.kind == AgentFileReferenceKind.Directory) "/" else "",
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                }
+            } else {
+                // 文件升级为完整卡片：类型徽章 + 预览 / 打开 / 保存
+                val source = remember(reference.absolutePath, reference.displayName) {
+                    FileAttachmentSource(
+                        label = reference.displayName,
+                        mime = guessMime(reference.displayName),
+                        byteCount = runCatching { File(reference.absolutePath).length() }.getOrNull(),
+                        absolutePath = reference.absolutePath,
+                    )
+                }
+                FileCard(source = source)
             }
         }
     }
@@ -641,3 +649,4 @@ internal class InputPopupPositionProvider(
 
     override fun getMargins(): PaddingValues = PaddingValues(vertical = ChatInputPopupMargin)
 }
+import java.io.File

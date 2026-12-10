@@ -12,6 +12,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
@@ -22,6 +23,8 @@ import io.github.mangi.eta.agent.voice.EtaAssistantOverlayService
 import io.github.mangi.eta.core.AndroidAgentLogger
 import io.github.mangi.eta.data.model.AppearanceThemeMode
 import io.github.mangi.eta.data.repository.AppearanceSettingsRepository
+import io.github.mangi.eta.ui.components.AppUpdateDialog
+import io.github.mangi.eta.ui.components.rememberAppUpdate
 import io.github.mangi.eta.ui.app.AgentAppRoot
 import io.github.mangi.eta.ui.app.AgentAppTheme
 import io.github.mangi.eta.ui.app.PredictiveBackController
@@ -78,6 +81,9 @@ class MainActivity : ComponentActivity() {
                     provideGlassHost = true,
                     onResolvedDarkModeChange = ::updateSystemBars,
                 ) {
+                    // 自动检测更新：启动后按需检查一次（≥24h），有新版才弹提示
+                    val updateInfo = rememberAppUpdate()
+                    var dismissedUpdateTag by remember { mutableStateOf<String?>(null) }
                     AgentAppRoot(
                         assistantConversationKey = launchRequests.assistantConversationKey,
                         requestedConversationId = launchRequests.conversationId,
@@ -118,6 +124,9 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                     )
+                    if (updateInfo != null && updateInfo.tag != dismissedUpdateTag) {
+                        AppUpdateDialog(updateInfo) { dismissedUpdateTag = updateInfo.tag }
+                    }
                 }
             }
             contentReady = true
