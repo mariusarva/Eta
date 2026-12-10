@@ -34,7 +34,11 @@ internal data class MemoryCleanResult(
  * 注意：`am kill-all` 会把其它 App 的后台进程一并结束，它们的后台任务（下载、推送保活）会中断。
  * 这是「清理内存」的固有代价，按钮文案已写明范围。
  */
-internal suspend fun cleanAppMemory(context: Context): MemoryCleanResult = withContext(Dispatchers.IO) {
+internal suspend fun cleanAppMemory(
+    context: Context,
+    /** false = 轻度（只清本应用缓存 + GC）；true = 彻底（加 Root 系统级回收，会结束其它应用后台进程）。 */
+    aggressive: Boolean = true,
+): MemoryCleanResult = withContext(Dispatchers.IO) {
     val runtime = Runtime.getRuntime()
     runtime.gc()
     Thread.sleep(60)
@@ -46,8 +50,8 @@ internal suspend fun cleanAppMemory(context: Context): MemoryCleanResult = withC
 
     var systemFreed = 0L
     var usedRoot = false
-    val memBefore = readMemAvailable()
-    if (memBefore != null && cleanSystemMemoryAsRoot()) {
+    val memBefore = if (aggressive) readMemAvailable() else null
+    if (aggressive && memBefore != null && cleanSystemMemoryAsRoot()) {
         usedRoot = true
         // drop_caches 之后内核回收是异步的，留一点时间再读，否则差值经常是 0。
         Thread.sleep(450)
