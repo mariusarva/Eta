@@ -45,6 +45,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -1021,6 +1022,12 @@ private fun ConsoleEditorDialog(
     onDismiss: () -> Unit,
 ) {
     val colors = MiuixTheme.colorScheme
+    // 设置项全部纳入后条目太多，弹窗会拉得很长：固定每页 8 项，底部用翻页键切换。
+    val pageSize = 8
+    val pageCount = ((entries.size + pageSize - 1) / pageSize).coerceAtLeast(1)
+    var page by remember(show) { mutableIntStateOf(0) }
+    val safePage = page.coerceIn(0, pageCount - 1)
+    val pageEntries = entries.drop(safePage * pageSize).take(pageSize)
     PaneDialog(
         show = show,
         title = "自定义控制台",
@@ -1028,7 +1035,7 @@ private fun ConsoleEditorDialog(
         onDismissRequest = onDismiss,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            entries.forEach { entry ->
+            pageEntries.forEach { entry ->
                 val visible = entry.id !in hiddenIds
                 Row(
                     modifier = Modifier
@@ -1067,6 +1074,23 @@ private fun ConsoleEditorDialog(
                             colors.onSurfaceVariantSummary.copy(alpha = 0.5f)
                         },
                     )
+                }
+            }
+            if (pageCount > 1) {
+                Spacer(Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ConsolePagerStep("上一页", enabled = safePage > 0) { page = safePage - 1 }
+                    Text(
+                        text = "第 ${safePage + 1} / $pageCount 页",
+                        style = MiuixTheme.textStyles.footnote2,
+                        color = colors.onSurfaceVariantSummary,
+                        modifier = Modifier.padding(horizontal = 10.dp),
+                    )
+                    ConsolePagerStep("下一页", enabled = safePage < pageCount - 1) { page = safePage + 1 }
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -2095,4 +2119,19 @@ private fun isUpdatedToday(timestampMillis: Long): Boolean {
     return now.get(java.util.Calendar.ERA) == target.get(java.util.Calendar.ERA) &&
         now.get(java.util.Calendar.YEAR) == target.get(java.util.Calendar.YEAR) &&
         now.get(java.util.Calendar.DAY_OF_YEAR) == target.get(java.util.Calendar.DAY_OF_YEAR)
+}
+
+/** 控制台编辑器的翻页键：轻量文字键，禁用时压暗。 */
+@Composable
+private fun ConsolePagerStep(text: String, enabled: Boolean, onClick: () -> Unit) {
+    val colors = MiuixTheme.colorScheme
+    Text(
+        text = text,
+        style = MiuixTheme.textStyles.body2,
+        color = if (enabled) colors.primary else colors.onSurfaceVariantSummary.copy(alpha = 0.4f),
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+    )
 }
