@@ -61,9 +61,9 @@ internal fun RunAndApprovalChip(
         // 纯图标胶囊，材质与输入栏其余操作键一致（MIUIX 玻璃 / COUI 容器底）
         Box(
             modifier = Modifier
-                .size(28.dp)
+                .size(ChatInputControlVisualSize)
                 .glassCapsule(
-                    shape = GlassShape(14.dp),
+                    shape = GlassShape(ChatInputControlVisualSize / 2),
                     fallbackColor = colors.surfaceContainer,
                     borderColor = colors.outline.copy(alpha = 0.45f),
                 )

@@ -17,6 +17,26 @@ import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
+ * 输入栏所有操作键的统一视觉直径（圆钮直径 / 胶囊高度）。
+ *
+ * 之前各键各用一套数字：附件与麦克风 34dp、暂停与发送 28dp、审批 28dp，
+ * 玻璃 shader 在不同直径上的高光与投影落点不同，肉眼就是「一样白但不一样厚」。
+ * 统一到一个值后，材质、描边、阴影的几何条件完全一致。
+ */
+internal val ChatInputControlVisualSize = 26.dp
+
+/**
+ * 输入栏所有操作键的统一命中区。
+ *
+ * 比视觉直径大一档：可点面积接近 36dp 的最小触控目标，视觉上仍然紧凑，
+ * 同时一行里所有键占位一致，不会再出现某颗键把行高单独撑起来。
+ */
+internal val ChatInputControlHitSize = 36.dp
+
+/** 输入栏所有操作键圆内的统一字形尺寸。 */
+internal val ChatInputControlGlyphSize = 15.dp
+
+/**
  * 输入栏胶囊/圆钮的统一材质。
  *
  * MIUIX：静态玻璃（`backdrop = null`）。不接整页 backdrop 是有原因的——

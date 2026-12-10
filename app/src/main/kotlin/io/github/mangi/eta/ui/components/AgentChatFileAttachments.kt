@@ -104,6 +104,7 @@ import top.yukonga.miuix.kmp.icon.glass.Edit
 import top.yukonga.miuix.kmp.icon.glass.File
 import top.yukonga.miuix.kmp.icon.glass.FolderOutline
 import top.yukonga.miuix.kmp.icon.glass.ImageOutline
+import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -266,15 +267,15 @@ internal fun AgentAttachmentPickerButton(
     Box(modifier = modifier) {
         IconButton(
             onClick = { if (isCoui) anchor.open { showPopup = true } else showPopup = true },
-            minWidth = 34.dp,
-            minHeight = 34.dp,
+            minWidth = ChatInputControlHitSize,
+            minHeight = ChatInputControlHitSize,
             modifier = if (isCoui) {
                 Modifier.couiMenuAnchor(anchor)
             } else {
                 Modifier
                     .glassPopupAnchor(
                         anchor = popupAnchor,
-                        cornerRadius = 17.dp,
+                        cornerRadius = ChatInputControlVisualSize / 2,
                     )
                     .onGloballyPositioned {
                         val bounds = it.boundsInWindow()
@@ -283,14 +284,25 @@ internal fun AgentAttachmentPickerButton(
                     }
             },
         ) {
-            Icon(
-                imageVector = if (isCoui) Icons.Rounded.Add else MiuixIcons.Glass.Add,
-                contentDescription = stringResource(R.string.ui_add_attachment_dba9e8),
+            // 与深度/审批胶囊、麦克风、运行键同一个玻璃圆，不再是裸图标
+            Box(
                 modifier = Modifier
-                    .size(if (isCoui) 21.dp else 23.dp)
+                    .size(ChatInputControlVisualSize)
+                    .glassCapsule(
+                        shape = GlassShape(ChatInputControlVisualSize / 2),
+                        fallbackColor = MiuixTheme.colorScheme.surfaceContainer,
+                        borderColor = MiuixTheme.colorScheme.outline.copy(alpha = 0.45f),
+                    )
                     .then(if (isCoui) Modifier else Modifier.glassPopupAnchorContent(popupAnchor)),
-                tint = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.72f),
-            )
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = if (isCoui) Icons.Rounded.Add else MiuixIcons.Glass.Add,
+                    contentDescription = stringResource(R.string.ui_add_attachment_dba9e8),
+                    modifier = Modifier.size(ChatInputControlGlyphSize),
+                    tint = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.72f),
+                )
+            }
         }
         when (uiStyle) {
             AppearanceUiStyle.COUI -> {

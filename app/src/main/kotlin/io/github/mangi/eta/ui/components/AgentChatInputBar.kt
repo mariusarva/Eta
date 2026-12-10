@@ -143,21 +143,21 @@ import io.github.suqi8.coui.kmp.blur.LayerBackdrop as CouiLayerBackdrop
 import io.github.suqi8.coui.kmp.squircle.SquircleShape as CouiShape
 import io.github.suqi8.coui.kmp.theme.COUITheme as CouiTheme
 
-private val SendButtonVisualSize = ChatInputActionIconSize
-private val SendIconSize = 16.dp
-/** 停止方块图标：32dp 视觉圆里 14dp 才不显得空。 */
-private val StopIconSize = 14.dp
+private val SendButtonVisualSize = ChatInputControlVisualSize
+private val SendIconSize = ChatInputControlGlyphSize
+/** 停止方块图标：26dp 视觉圆里 11dp 才不显得空。 */
+private val StopIconSize = 11.dp
 /**
  * 暂停 / 插入按钮的视觉圆直径。
  *
- * 必须与输入条主键（发送 / 停止）的实心圆一致：上游主键是 32dp，
- * 之前这三键按 24dp 画，暂停与插入明显比停止小一圈。
+ * 统一取 [ChatInputControlVisualSize]，与附件、深度胶囊、审批胶囊、麦克风、
+ * 发送键完全同直径；否则玻璃高光与投影在不同直径上落点不同，看起来深浅不一。
  */
-private val RunActionVisualSize = 32.dp
-/** 命中区比视觉圆大一档，保证可点面积符合最小触控尺寸。 */
-private val RunActionButtonSize = 40.dp
-/** 图标尺寸：32dp 圆内留 7dp 边距，比 24dp 圆里的同比例更大更清晰。 */
-private val ActionIconSize = 18.dp
+private val RunActionVisualSize = ChatInputControlVisualSize
+/** 命中区与全行其它键统一。 */
+private val RunActionButtonSize = ChatInputControlHitSize
+/** 圆内图标统一尺寸。 */
+private val ActionIconSize = ChatInputControlGlyphSize
 /** 运行操作按钮（暂停 / 插入 / 停止）之间的统一间距。 */
 private val RunActionGap = 8.dp
 
@@ -593,13 +593,13 @@ internal fun AgentChatInputBar(
                         if (isEditingMessage) {
                             IconButton(
                                 onClick = onCancelMessageEdit,
-                                minWidth = ChatInputActionSize,
-                                minHeight = ChatInputActionSize,
+                                minWidth = ChatInputControlHitSize,
+                                minHeight = ChatInputControlHitSize,
                             ) {
                                 Icon(
                                     imageVector = if (isCoui) Icons.Rounded.Close else MiuixIcons.Glass.Close,
                                     contentDescription = stringResource(R.string.ui_cancel_edit_c698df),
-                                    modifier = Modifier.size(ChatInputActionIconSize),
+                                    modifier = Modifier.size(ChatInputControlGlyphSize),
                                     tint = MiuixTheme.colorScheme.onSurface,
                                 )
                             }
@@ -690,8 +690,8 @@ internal fun AgentChatInputBar(
                         ) {
                             IconButton(
                                 onClick = onStop,
-                                minWidth = ChatInputActionSize,
-                                minHeight = ChatInputActionSize,
+                                minWidth = ChatInputControlHitSize,
+                                minHeight = ChatInputControlHitSize,
                             ) {
                                 Box(
                                     modifier = Modifier
@@ -714,13 +714,13 @@ internal fun AgentChatInputBar(
                         }
 
                         val showPrimaryStop = isStreaming && !showStreamingSend
-                        val sendCircleSize = 32.dp
+                        val sendCircleSize = ChatInputControlVisualSize
                         val ink = MiuixTheme.colorScheme.onSurface.copy(alpha = 1f)
                         // 发送/停止按钮与其他操作键统一主色底，不再用实心 onSurface/primary
                         val sendButtonColor = actionBg
                         Box(
                             modifier = Modifier
-                                .size(36.dp)
+                                .size(ChatInputControlHitSize)
                                 .clip(CircleShape)
                                 .combinedClickable(
                                     enabled = isStreaming || canSend,
@@ -774,7 +774,7 @@ internal fun AgentChatInputBar(
                                             isEditingMessage && preserveFollowingMessages -> stringResource(R.string.chat_save_message)
                                             else -> stringResource(R.string.chat_send)
                                         },
-                                        modifier = Modifier.size(if (stopIcon) 16.dp else 17.dp),
+                                        modifier = Modifier.size(if (stopIcon) StopIconSize else ChatInputControlGlyphSize),
                                         tint = when {
                                             stopIcon -> actionTint
                                             canSend -> actionTint
@@ -892,10 +892,10 @@ private fun ThinkingEffortChip(
                         Modifier.couiMenuAnchor(anchor)
                     },
                 )
-                .heightIn(min = 28.dp)
+                .heightIn(min = ChatInputControlVisualSize)
                 .widthIn(max = 78.dp)
                 .glassCapsule(
-                    shape = GlassShape(14.dp),
+                    shape = GlassShape(ChatInputControlVisualSize / 2),
                     fallbackColor = colors.surfaceContainer,
                     borderColor = colors.outline.copy(alpha = 0.45f),
                 )
@@ -967,10 +967,10 @@ private fun ThinkingEffortChip(
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier
-                                        .heightIn(min = 28.dp)
+                                        .heightIn(min = ChatInputControlVisualSize)
                                         .widthIn(max = 78.dp)
                                         .glassCapsule(
-                                            shape = GlassShape(14.dp),
+                                            shape = GlassShape(ChatInputControlVisualSize / 2),
                                             fallbackColor = colors.surfaceContainer,
                                             borderColor = colors.outline.copy(alpha = 0.45f),
                                         )

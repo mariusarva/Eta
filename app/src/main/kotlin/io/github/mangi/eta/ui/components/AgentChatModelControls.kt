@@ -60,9 +60,11 @@ internal fun AgentContextUsageButton(
     Box(modifier = modifier) {
         IconButton(
             onClick = { showPopover = !showPopover },
-            minWidth = 34.dp,
-            minHeight = 34.dp,
+            minWidth = ChatInputControlHitSize,
+            minHeight = ChatInputControlHitSize,
         ) {
+            // 只读状态位，不做成按钮胶囊：它夹在有底的操作键之间，
+            // 加了底会变成一排里的额外标签；命中区与其它键一致即可。
             CircularProgressIndicator(
                 progress = progress ?: 0f,
                 colors = ProgressIndicatorDefaults.progressIndicatorColors(

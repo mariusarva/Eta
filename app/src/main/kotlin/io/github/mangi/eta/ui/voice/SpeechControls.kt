@@ -105,9 +105,11 @@ import io.github.mangi.eta.ui.model.SystemNoticeMessageUi
 import io.github.mangi.eta.ui.components.LocalRoleplayChat
 import io.github.mangi.eta.ui.components.AnswerActionButton
 import io.github.mangi.eta.ui.components.ChatActionIcons
-import io.github.mangi.eta.ui.components.ChatInputActionIconSize
-import io.github.mangi.eta.ui.components.ChatInputActionSize
+import io.github.mangi.eta.ui.components.ChatInputControlGlyphSize
+import io.github.mangi.eta.ui.components.ChatInputControlHitSize
+import io.github.mangi.eta.ui.components.ChatInputControlVisualSize
 import io.github.mangi.eta.ui.components.StatusError
+import io.github.mangi.eta.ui.components.glassCapsule
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -117,6 +119,7 @@ import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -310,7 +313,7 @@ internal fun SpeechDictationButton(
 
     Box(
         modifier = modifier
-            .size(34.dp)
+            .size(ChatInputControlHitSize)
             .graphicsLayer {
                 val scale = pressScale.value * (1f + 0.18f * holdProgress - 0.06f * cancelProgress)
                 scaleX = scale
@@ -319,7 +322,7 @@ internal fun SpeechDictationButton(
                 translationY = dragOffsetY.value
             }
             .drawBehind {
-                val radius = size.minDimension / 2f
+                val radius = ChatInputControlVisualSize.toPx() / 2f
                 if (tapActiveProgress > 0.005f) {
                     drawCircle(
                         color = primaryColor.copy(alpha = 0.12f * tapActiveProgress),
@@ -498,26 +501,38 @@ internal fun SpeechDictationButton(
             },
         contentAlignment = Alignment.Center,
     ) {
-        AnimatedContent(
-            targetState = glyphState,
-            transitionSpec = {
-                (fadeIn(tween(130)) + scaleIn(tween(170, easing = FastOutSlowInEasing), initialScale = 0.70f))
-                    .togetherWith(
-                        fadeOut(tween(90)) + scaleOut(tween(110), targetScale = 0.70f),
-                    )
-            },
-            label = "mic_glyph_transition",
-        ) { targetGlyph ->
-            Icon(
-                imageVector = when (targetGlyph) {
-                    MicGlyphState.HOLD_CANCEL -> Icons.Rounded.Close
-                    MicGlyphState.TAP_FINISH -> Icons.Rounded.Check
-                    MicGlyphState.IDLE, MicGlyphState.HOLD_TALKING, MicGlyphState.RECOGNIZING -> Icons.Rounded.Mic
+        // 与输入栏其余操作键同一个玻璃圆：麦克风此前是唯一没有底的键，视觉上断开
+        Box(
+            modifier = Modifier
+                .size(ChatInputControlVisualSize)
+                .glassCapsule(
+                    shape = GlassShape(ChatInputControlVisualSize / 2),
+                    fallbackColor = MiuixTheme.colorScheme.surfaceContainer,
+                    borderColor = MiuixTheme.colorScheme.outline.copy(alpha = 0.45f),
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            AnimatedContent(
+                targetState = glyphState,
+                transitionSpec = {
+                    (fadeIn(tween(130)) + scaleIn(tween(170, easing = FastOutSlowInEasing), initialScale = 0.70f))
+                        .togetherWith(
+                            fadeOut(tween(90)) + scaleOut(tween(110), targetScale = 0.70f),
+                        )
                 },
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-                tint = iconTint,
-            )
+                label = "mic_glyph_transition",
+            ) { targetGlyph ->
+                Icon(
+                    imageVector = when (targetGlyph) {
+                        MicGlyphState.HOLD_CANCEL -> Icons.Rounded.Close
+                        MicGlyphState.TAP_FINISH -> Icons.Rounded.Check
+                        MicGlyphState.IDLE, MicGlyphState.HOLD_TALKING, MicGlyphState.RECOGNIZING -> Icons.Rounded.Mic
+                    },
+                    contentDescription = null,
+                    modifier = Modifier.size(ChatInputControlGlyphSize),
+                    tint = iconTint,
+                )
+            }
         }
     }
 }
