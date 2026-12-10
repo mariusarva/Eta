@@ -2,6 +2,7 @@ package io.github.mangi.eta.ui.components
 
 import android.app.ActivityManager
 import android.content.Context
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
@@ -51,6 +54,8 @@ internal fun CapabilityCapsule(
     var usage by remember { mutableStateOf(readMemoryUsage(context)) }
     var showDetail by remember { mutableStateOf(false) }
     var counts by remember { mutableStateOf(CapabilityCounts()) }
+    val cleanScope = rememberCoroutineScope()
+    var cleaning by remember { mutableStateOf(false) }
     LaunchedEffect(context) {
         while (true) {
             usage = readMemoryUsage(context)
@@ -106,6 +111,42 @@ internal fun CapabilityCapsule(
                         "内存拓展",
                         formatGigabytes(usage.swapUsedBytes) + " / " + formatGigabytes(usage.swapTotalBytes),
                     )
+                }
+                // 占用偏高才给出口：低占用时没必要摆一个按钮占位置
+                if (usage.usedPercent >= 75) {
+                    Spacer(Modifier.height(8.dp))
+                    GlassDialogButton(
+                        onClick = {
+                            if (!cleaning) {
+                                cleaning = true
+                                cleanScope.launch {
+                                val result = runCatching { cleanAppMemory(context) }.getOrNull()
+                                usage = readMemoryUsage(context)
+                                cleaning = false
+                                val text = if (result == null) {
+                                    "清理失败"
+                                } else {
+                                    "已清理 " + formatMegabytes(result.totalFreedBytes) +
+                                        "（缓存 " + formatMegabytes(result.cacheFreedBytes) +
+                                        " · 内存 " + formatMegabytes(result.javaHeapFreedBytes) + "）"
+                                }
+                                    Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        },
+                        role = GlassDialogButtonRole.Normal,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = if (cleaning) {
+                                "清理中…"
+                            } else {
+                                "清理应用内存（当前 " + usage.usedPercent + "%）"
+                            },
+                            style = MiuixTheme.textStyles.button,
+                            maxLines = 1,
+                        )
+                    }
                 }
                 Spacer(Modifier.height(12.dp))
                 GlassDialogButton(
