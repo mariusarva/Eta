@@ -822,33 +822,23 @@ private fun ThinkingEffortChip(
     val isDark = colors.surface.luminance() < 0.5f
     val isCoui = LocalUiStyle.current == AppearanceUiStyle.COUI
     val ink = colors.onSurface.copy(alpha = 1f)
-    val contentColor by animateColorAsState(
-        targetValue = if (active) {
-            colors.primary
-        } else {
-            ink.copy(alpha = if (isDark) 0.58f else 0.54f)
-        },
-        animationSpec = tween(durationMillis = 160),
-        label = "thinking_content",
-    )
-    val bgColor by animateColorAsState(
-        targetValue = if (active) {
-            colors.primary.copy(alpha = if (isDark) 0.18f else 0.10f)
-        } else {
-            ink.copy(alpha = if (isDark) 0.06f else 0.038f)
-        },
-        animationSpec = tween(durationMillis = 160),
-        label = "thinking_bg",
-    )
-    val borderColor by animateColorAsState(
-        targetValue = if (active) {
-            colors.primary.copy(alpha = if (isDark) 0.30f else 0.22f)
-        } else {
-            ink.copy(alpha = if (isDark) 0.10f else 0.065f)
-        },
-        animationSpec = tween(durationMillis = 160),
-        label = "thinking_border",
-    )
+    // 直接取值，不用 animateColorAsState：运行中有高频重组，动画会停在中间帧，
+    // 实测表现为「深度胶囊背景在对话运行中消失，停止后才恢复」。审批胶囊用直接取值就没这问题。
+    val contentColor = if (active) {
+        colors.primary
+    } else {
+        ink.copy(alpha = if (isDark) 0.58f else 0.54f)
+    }
+    val bgColor = if (active) {
+        colors.primary.copy(alpha = if (isDark) 0.18f else 0.10f)
+    } else {
+        ink.copy(alpha = if (isDark) 0.06f else 0.038f)
+    }
+    val borderColor = if (active) {
+        colors.primary.copy(alpha = if (isDark) 0.30f else 0.22f)
+    } else {
+        ink.copy(alpha = if (isDark) 0.10f else 0.065f)
+    }
 
     val chipLabel = effort.localizedLabel()
     val accessibilityLabel = stringResource(R.string.chat_reasoning_effort, effort.localizedLabel())
