@@ -158,8 +158,6 @@ private val RunActionVisualSize = ChatInputControlVisualSize
 private val RunActionButtonSize = ChatInputControlHitSize
 /** 圆内图标统一尺寸。 */
 private val ActionIconSize = ChatInputControlGlyphSize
-/** 运行操作按钮（暂停 / 插入 / 停止）之间的统一间距。 */
-private val RunActionGap = 8.dp
 
 /**
  * 运行中操作键（暂停/继续、注入）的统一外形。
@@ -639,7 +637,6 @@ internal fun AgentChatInputBar(
                                 onCompact = onCompactContext,
                                 canCompact = canCompactContext && !isStreaming,
                             )
-                            Spacer(modifier = Modifier.width(2.dp))
                         }
 
                         if (recognitionEnabled) {
@@ -649,11 +646,9 @@ internal fun AgentChatInputBar(
                                 holdCancelling = holdCancelling,
                                 onHoldCancellingChange = { holdCancelling = it },
                             )
-                            Spacer(modifier = Modifier.width(2.dp))
                         }
 
                         if (isStreaming && !isCompacting) {
-                            Spacer(modifier = Modifier.width(RunActionGap))
                             RunActionButton(
                                 onClick = { if (isRunPaused) onResume() else onPause() },
                                 contentDescription = if (isRunPaused) "继续" else "暂停",
