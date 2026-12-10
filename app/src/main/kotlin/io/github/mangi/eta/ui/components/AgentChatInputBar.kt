@@ -852,6 +852,8 @@ private fun ThinkingEffortChip(
 
     val chipLabel = effort.localizedLabel()
     val accessibilityLabel = stringResource(R.string.chat_reasoning_effort, effort.localizedLabel())
+    // remember 的计算 lambda 不是 composable 上下文，先在这里把文案算好供菜单读取
+    val effortLabels = options.associateWith { it.localizedLabel() }
     val interactionSource = remember { MutableInteractionSource() }
     val useTransformPopup = !isCoui && binaryToggleTarget == null
     val popupLayout = rememberInputBarPopupLayout(
@@ -945,7 +947,7 @@ private fun ThinkingEffortChip(
                         options.map { option ->
                             CouiMenuItem(
                                 value = option,
-                                text = option.localizedLabel(),
+                                text = effortLabels[option].orEmpty(),
                                 selected = option == effort,
                             )
                         }
@@ -989,7 +991,7 @@ private fun ThinkingEffortChip(
                         ) {
                             options.forEach { option ->
                                 GlassPopupItem(
-                                    text = option.localizedLabel(),
+                                    text = effortLabels[option].orEmpty(),
                                     selected = option == effort,
                                     onClick = {
                                         showPopup = false
