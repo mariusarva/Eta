@@ -399,10 +399,11 @@ internal fun AgentChatInputBar(
         // - 超椭圆（SquircleShape / GlassShape）在系统 elevation 阴影下无法保证轮廓一致。
         val inputCardShape = remember { RoundedCornerShape(24.dp) }
         val isDark = MiuixTheme.colorScheme.surface.luminance() < 0.5f
-        // 输入栏所有操作胶囊/按钮统一配色（与审批胶囊一致），深/浅主题各自 alpha
-        val actionBg = MiuixTheme.colorScheme.primary.copy(alpha = if (isDark) 0.18f else 0.10f)
-        val actionBorder = MiuixTheme.colorScheme.primary.copy(alpha = if (isDark) 0.30f else 0.22f)
-        val actionTint = MiuixTheme.colorScheme.primary
+        // 输入栏所有操作胶囊/按钮统一：实心主色底 + 反色图标。
+        // 之前用 primary.copy(alpha=0.10f) 半透明，浅色主题下几乎看不见，像「背景丢失」。
+        val actionBg = MiuixTheme.colorScheme.primary
+        val actionBorder = MiuixTheme.colorScheme.primary
+        val actionTint = MiuixTheme.colorScheme.onPrimary
         val miuixInputBg = if (!isDark && MiuixTheme.colorScheme.surfaceContainer == MiuixTheme.colorScheme.surface) {
             Color(0xFFF5F6F8)
         } else {
@@ -775,7 +776,7 @@ internal fun AgentChatInputBar(
                                         tint = when {
                                             stopIcon -> actionTint
                                             canSend -> actionTint
-                                            else -> ink.copy(alpha = if (isDark) 0.28f else 0.24f)
+                                            else -> actionTint.copy(alpha = 0.6f)
                                         },
                                     )
                                 }
@@ -829,13 +830,10 @@ private fun ThinkingEffortChip(
     // 对话运行中 UI 的 reasoningEffort 会换成运行时归一化值（常为 OFF），
     // 若按 active 取淡色，胶囊背景会看起来「消失」，停止后又随草稿值恢复。
     // 文字色仍按 active 变化，OFF 时灰显表达档位关闭。
-    val contentColor = if (active) {
-        colors.primary
-    } else {
-        ink.copy(alpha = if (isDark) 0.58f else 0.54f)
-    }
-    val bgColor = colors.primary.copy(alpha = if (isDark) 0.18f else 0.10f)
-    val borderColor = colors.primary.copy(alpha = if (isDark) 0.30f else 0.22f)
+    // 实心主色底 + 反色内容：运行中 effort 被归一成 OFF 也不会让背景变淡消失
+    val contentColor = colors.onPrimary
+    val bgColor = colors.primary
+    val borderColor = colors.primary
 
     val chipLabel = effort.localizedLabel()
     val accessibilityLabel = stringResource(R.string.chat_reasoning_effort, effort.localizedLabel())

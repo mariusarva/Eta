@@ -63,8 +63,8 @@ internal fun RunAndApprovalChip(
             modifier = Modifier
                 .size(28.dp)
                 .clip(CircleShape)
-                .background(colors.primary.copy(alpha = if (isDark) 0.18f else 0.10f), CircleShape)
-                .border(0.5.dp, colors.primary.copy(alpha = if (isDark) 0.30f else 0.22f), CircleShape)
+                .background(colors.primary, CircleShape)
+                .border(0.5.dp, colors.primary, CircleShape)
                 .clickable {
                     runMode = RunModeSettings.mode(context)
                     permissionMode = ApprovalSettings.mode(context)
@@ -79,7 +79,7 @@ internal fun RunAndApprovalChip(
                     AgentPermissionMode.MANUAL_APPROVAL -> "✋"
                 },
                 style = MiuixTheme.textStyles.footnote1.copy(fontSize = 11.sp, lineHeight = 13.sp),
-                color = ink,
+                color = colors.onPrimary,
             )
         }
 
