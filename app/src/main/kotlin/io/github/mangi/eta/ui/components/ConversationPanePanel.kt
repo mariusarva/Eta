@@ -325,6 +325,7 @@ internal fun ConversationPanePanel(
                                         activeModelLabel = activeModelLabel,
                                         onOpenModelProviders = onOpenModelProviders,
                                         onOpenCharacters = onOpenCharacters,
+                                        onOpenSettingsRoute = onOpenSettingsRoute,
                                         onOpenPromptStudio = onOpenPromptStudio,
                                         onOpenSkills = onOpenSkills,
                                         onOpenScheduledTasks = onOpenScheduledTasks,
@@ -809,6 +810,7 @@ private fun PaneWorkbenchSection(
     onOpenCategories: () -> Unit = {},
     onOpenMemory: () -> Unit = {},
     onOpenMcpServers: () -> Unit = {},
+    onOpenSettingsRoute: (AppRoute) -> Unit = {},
 ) {
     val modelSummary = activeModelLabel?.takeIf { it.isNotBlank() }
         ?: stringResource(R.string.conversation_model_unconfigured)
