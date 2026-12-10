@@ -145,8 +145,11 @@ import io.github.suqi8.coui.kmp.theme.COUITheme as CouiTheme
 
 private val SendButtonVisualSize = ChatInputControlVisualSize
 private val SendIconSize = ChatInputControlGlyphSize
-/** 停止方块图标：26dp 视觉圆里 13dp，比 11dp 更醒目且不顶到描边。 */
-private val StopIconSize = 13.dp
+/**
+ * 停止方块图标：与暂停/继续图标同尺寸（[ChatInputControlGlyphSize]）。
+ * 方块是实心块，同尺寸下视觉比线性图标更重一点，但数值一致才不会有「一大一小」的观感。
+ */
+private val StopIconSize = ChatInputControlGlyphSize
 /**
  * 暂停 / 插入按钮的视觉圆直径。
  *
