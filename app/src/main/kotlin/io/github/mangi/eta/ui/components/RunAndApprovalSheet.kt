@@ -35,6 +35,7 @@ import io.github.mangi.eta.agent.approval.AgentRunMode
 import io.github.mangi.eta.agent.approval.ApprovalSettings
 import io.github.mangi.eta.agent.approval.RunModeSettings
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -57,14 +58,15 @@ internal fun RunAndApprovalChip(
     val ink = colors.onSurface
 
     Box(modifier = modifier) {
-        // 纯图标胶囊：带文字会把输入栏旁边的按钮挤压缩，宽度控制在 26dp 左右。
-        // 与深度思考胶囊使用同一套激活态配色：主色底 + 主色描边，两种主题下都一致。
+        // 纯图标胶囊，材质与输入栏其余操作键一致（MIUIX 玻璃 / COUI 容器底）
         Box(
             modifier = Modifier
                 .size(28.dp)
-                .clip(CircleShape)
-                .background(colors.primary, CircleShape)
-                .border(0.5.dp, colors.primary, CircleShape)
+                .glassCapsule(
+                    shape = GlassShape(14.dp),
+                    fallbackColor = colors.surfaceContainer,
+                    borderColor = colors.outline.copy(alpha = 0.45f),
+                )
                 .clickable {
                     runMode = RunModeSettings.mode(context)
                     permissionMode = ApprovalSettings.mode(context)
@@ -79,7 +81,7 @@ internal fun RunAndApprovalChip(
                     AgentPermissionMode.MANUAL_APPROVAL -> "✋"
                 },
                 style = MiuixTheme.textStyles.footnote1.copy(fontSize = 11.sp, lineHeight = 13.sp),
-                color = colors.onPrimary,
+                color = ink,
             )
         }
 

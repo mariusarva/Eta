@@ -188,9 +188,7 @@ private fun RunActionButton(
         Box(
             modifier = Modifier
                 .size(RunActionVisualSize)
-                .clip(CircleShape)
-                .background(background, CircleShape)
-                .border(0.5.dp, border, CircleShape),
+                .glassCapsule(shape = GlassShape(RunActionVisualSize / 2), fallbackColor = background, borderColor = border),
             contentAlignment = Alignment.Center,
         ) {
             content()
@@ -399,11 +397,10 @@ internal fun AgentChatInputBar(
         // - 超椭圆（SquircleShape / GlassShape）在系统 elevation 阴影下无法保证轮廓一致。
         val inputCardShape = remember { RoundedCornerShape(24.dp) }
         val isDark = MiuixTheme.colorScheme.surface.luminance() < 0.5f
-        // 输入栏所有操作胶囊/按钮统一：实心主色底 + 反色图标。
-        // 之前用 primary.copy(alpha=0.10f) 半透明，浅色主题下几乎看不见，像「背景丢失」。
-        val actionBg = MiuixTheme.colorScheme.primary
-        val actionBorder = MiuixTheme.colorScheme.primary
-        val actionTint = MiuixTheme.colorScheme.onPrimary
+        // 输入栏操作键统一材质：与胶囊同一套（MIUIX 玻璃 / COUI 容器底），不再是主色块
+        val actionBg = MiuixTheme.colorScheme.surfaceContainer
+        val actionBorder = MiuixTheme.colorScheme.outline.copy(alpha = 0.45f)
+        val actionTint = MiuixTheme.colorScheme.onSurface
         val miuixInputBg = if (!isDark && MiuixTheme.colorScheme.surfaceContainer == MiuixTheme.colorScheme.surface) {
             Color(0xFFF5F6F8)
         } else {
@@ -699,9 +696,11 @@ internal fun AgentChatInputBar(
                                 Box(
                                     modifier = Modifier
                                         .size(RunActionVisualSize)
-                                        .clip(CircleShape)
-                                        .background(actionBg, CircleShape)
-                                        .border(0.5.dp, actionBorder, CircleShape),
+                                        .glassCapsule(
+                                            shape = GlassShape(RunActionVisualSize / 2),
+                                            fallbackColor = actionBg,
+                                            borderColor = actionBorder,
+                                        ),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Icon(
@@ -746,8 +745,11 @@ internal fun AgentChatInputBar(
                             Box(
                                 modifier = Modifier
                                     .size(sendCircleSize)
-                                    .clip(CircleShape)
-                                    .background(sendButtonColor),
+                                    .glassCapsule(
+                                        shape = GlassShape(sendCircleSize / 2),
+                                        fallbackColor = sendButtonColor,
+                                        borderColor = actionBorder,
+                                    ),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 AnimatedContent(
@@ -830,10 +832,10 @@ private fun ThinkingEffortChip(
     // 对话运行中 UI 的 reasoningEffort 会换成运行时归一化值（常为 OFF），
     // 若按 active 取淡色，胶囊背景会看起来「消失」，停止后又随草稿值恢复。
     // 文字色仍按 active 变化，OFF 时灰显表达档位关闭。
-    // 实心主色底 + 反色内容：运行中 effort 被归一成 OFF 也不会让背景变淡消失
-    val contentColor = colors.onPrimary
-    val bgColor = colors.primary
-    val borderColor = colors.primary
+    // 玻璃/容器材质上使用常规前景色；背景不再依赖 active，运行中也不会消失
+    val contentColor = if (active) colors.primary else ink.copy(alpha = if (isDark) 0.62f else 0.58f)
+    val bgColor = colors.surfaceContainer
+    val borderColor = colors.outline.copy(alpha = 0.45f)
 
     val chipLabel = effort.localizedLabel()
     val accessibilityLabel = stringResource(R.string.chat_reasoning_effort, effort.localizedLabel())
@@ -892,9 +894,11 @@ private fun ThinkingEffortChip(
                 )
                 .heightIn(min = 28.dp)
                 .widthIn(max = 78.dp)
-                .clip(CircleShape)
-                .background(bgColor, CircleShape)
-                .border(0.5.dp, borderColor, CircleShape)
+                .glassCapsule(
+                    shape = GlassShape(14.dp),
+                    fallbackColor = colors.surfaceContainer,
+                    borderColor = colors.outline.copy(alpha = 0.45f),
+                )
                 .then(
                     if (isCoui) {
                         Modifier.couiButtonFeedback(isDark, interactionSource, enabled = interactive)
@@ -965,9 +969,11 @@ private fun ThinkingEffortChip(
                                     modifier = Modifier
                                         .heightIn(min = 28.dp)
                                         .widthIn(max = 78.dp)
-                                        .clip(CircleShape)
-                                        .background(bgColor, CircleShape)
-                                        .border(0.5.dp, borderColor, CircleShape)
+                                        .glassCapsule(
+                                            shape = GlassShape(14.dp),
+                                            fallbackColor = colors.surfaceContainer,
+                                            borderColor = colors.outline.copy(alpha = 0.45f),
+                                        )
                                         .padding(horizontal = 9.dp, vertical = 4.dp),
                                 ) {
                                     chipContent()
