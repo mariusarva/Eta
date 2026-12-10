@@ -631,7 +631,7 @@ internal fun AgentChatInputBar(
 
                         Spacer(modifier = Modifier.weight(1f))
 
-                        // 中间段：麦克风不在任何背景里，单独占一段，左右各留弹性空白
+                        // 中间段：麦克风与 Token 用量环相邻居中；右侧只留运行控制键
                         if (recognitionEnabled) {
                             SpeechDictationButton(
                                 controller = dictation,
@@ -639,7 +639,6 @@ internal fun AgentChatInputBar(
                                 holdCancelling = holdCancelling,
                                 onHoldCancellingChange = { holdCancelling = it },
                             )
-                            Spacer(modifier = Modifier.weight(1f))
                         }
 
                         if (showContextUsage && contextUsage.contextTokens != null) {
@@ -649,6 +648,8 @@ internal fun AgentChatInputBar(
                                 canCompact = canCompactContext && !isStreaming,
                             )
                         }
+
+                        Spacer(modifier = Modifier.weight(1f))
 
                         if (isStreaming && !isCompacting) {
                             RunActionButton(
