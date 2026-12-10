@@ -822,23 +822,17 @@ private fun ThinkingEffortChip(
     val isDark = colors.surface.luminance() < 0.5f
     val isCoui = LocalUiStyle.current == AppearanceUiStyle.COUI
     val ink = colors.onSurface.copy(alpha = 1f)
-    // 直接取值，不用 animateColorAsState：运行中有高频重组，动画会停在中间帧，
-    // 实测表现为「深度胶囊背景在对话运行中消失，停止后才恢复」。审批胶囊用直接取值就没这问题。
+    // 背景与描边固定用激活态主色，不再随 active 变淡：
+    // 对话运行中 UI 的 reasoningEffort 会换成运行时归一化值（常为 OFF），
+    // 若按 active 取淡色，胶囊背景会看起来「消失」，停止后又随草稿值恢复。
+    // 文字色仍按 active 变化，OFF 时灰显表达档位关闭。
     val contentColor = if (active) {
         colors.primary
     } else {
         ink.copy(alpha = if (isDark) 0.58f else 0.54f)
     }
-    val bgColor = if (active) {
-        colors.primary.copy(alpha = if (isDark) 0.18f else 0.10f)
-    } else {
-        ink.copy(alpha = if (isDark) 0.06f else 0.038f)
-    }
-    val borderColor = if (active) {
-        colors.primary.copy(alpha = if (isDark) 0.30f else 0.22f)
-    } else {
-        ink.copy(alpha = if (isDark) 0.10f else 0.065f)
-    }
+    val bgColor = colors.primary.copy(alpha = if (isDark) 0.18f else 0.10f)
+    val borderColor = colors.primary.copy(alpha = if (isDark) 0.30f else 0.22f)
 
     val chipLabel = effort.localizedLabel()
     val accessibilityLabel = stringResource(R.string.chat_reasoning_effort, effort.localizedLabel())
