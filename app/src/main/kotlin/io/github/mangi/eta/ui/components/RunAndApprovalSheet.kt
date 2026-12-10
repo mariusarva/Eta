@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -57,7 +58,12 @@ internal fun RunAndApprovalChip(
     val isDark = colors.surface.luminance() < 0.5f
     val ink = colors.onSurface
 
-    Box(modifier = modifier) {
+    // 与附件、运行键同口径：外层 36dp 命中区、内层 26dp 视觉圆，
+    // 这样三颗左组键的左右留白都是 5dp，间距自然一致。
+    Box(
+        modifier = modifier.requiredSize(ChatInputControlHitSize),
+        contentAlignment = Alignment.Center,
+    ) {
         // 纯图标胶囊，材质与输入栏其余操作键一致（MIUIX 玻璃 / COUI 容器底）
         Box(
             modifier = Modifier

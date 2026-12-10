@@ -626,12 +626,9 @@ internal fun AgentChatInputBar(
                                 onAttachFilePath = onAttachFilePath,
                             )
 
-                            Spacer(modifier = Modifier.width(2.dp))
-
-                            // 左组顺序：两个圆键在前，思考胶囊在后
+                            // 左组三颗键统一靠 36dp 命中区的 5dp 留白自然分隔，不再补 Spacer
+                            // 顺序：两个圆键在前，思考胶囊在后；胶囊左右各留 5dp 与圆键齐平
                             RunAndApprovalChip()
-
-                            Spacer(modifier = Modifier.width(2.dp))
 
                             if (availableReasoningEfforts.isNotEmpty()) {
                                 ThinkingEffortChip(
@@ -640,6 +637,7 @@ internal fun AgentChatInputBar(
                                     enabled = !isStreaming,
                                     glassBackdrop = glassBackdrop,
                                     inputContainerTopPx = inputContainerTopPx,
+                                    modifier = Modifier.padding(horizontal = 5.dp),
                                     onEffortChange = onReasoningEffortChange,
                                 )
                             }
