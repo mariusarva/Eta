@@ -113,76 +113,80 @@ internal fun CapabilityCapsule(
                         formatGigabytes(usage.swapUsedBytes) + " / " + formatGigabytes(usage.swapTotalBytes),
                     )
                 }
-                // 占用偏高才给出口：低占用时没必要摆按钮占位置
+                // 占用偏高才给出口；两个键并排放一行，省纵向空间
                 if (usage.usedPercent >= 75) {
                     Spacer(Modifier.height(8.dp))
                     val busy = cleaningMode != null
-                    // 轻度：只清本应用缓存 + GC，不碰别的应用
-                    GlassDialogButton(
-                        onClick = {
-                            if (!busy) {
-                                cleaningMode = "light"
-                                cleanScope.launch {
-                                    val result = runCatching { cleanAppMemory(context, aggressive = false) }.getOrNull()
-                                    usage = readMemoryUsage(context)
-                                    cleaningMode = null
-                                    Toast.makeText(
-                                        context,
-                                        if (result == null) {
-                                            "清理失败"
-                                        } else {
-                                            "轻度清理：缓存 " + formatMegabytes(result.cacheFreedBytes) +
-                                                " · 堆 " + formatMegabytes(result.javaHeapFreedBytes)
-                                        },
-                                        Toast.LENGTH_SHORT,
-                                    ).show()
-                                }
-                            }
-                        },
-                        role = GlassDialogButtonRole.Normal,
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Text(
-                            text = if (cleaningMode == "light") "清理中…" else "轻度清理 · 只清本应用缓存",
-                            style = MiuixTheme.textStyles.button,
-                            maxLines = 1,
-                        )
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    // 彻底：Root 下 am kill-all + drop_caches，会结束其它应用的后台进程
-                    GlassDialogButton(
-                        onClick = {
-                            if (!busy) {
-                                cleaningMode = "full"
-                                cleanScope.launch {
-                                    val result = runCatching { cleanAppMemory(context, aggressive = true) }.getOrNull()
-                                    usage = readMemoryUsage(context)
-                                    cleaningMode = null
-                                    val text = if (result == null) {
-                                        "清理失败"
-                                    } else buildString {
-                                        append("彻底清理：系统 ").append(formatMegabytes(result.systemFreedBytes))
-                                        if (!result.usedRoot) append("（无 Root，未动系统缓存）")
-                                        append(" · 缓存 ").append(formatMegabytes(result.cacheFreedBytes))
-                                        append(" · 堆 ").append(formatMegabytes(result.javaHeapFreedBytes))
+                        GlassDialogButton(
+                            onClick = {
+                                if (!busy) {
+                                    cleaningMode = "light"
+                                    cleanScope.launch {
+                                        val result = runCatching { cleanAppMemory(context, aggressive = false) }.getOrNull()
+                                        usage = readMemoryUsage(context)
+                                        cleaningMode = null
+                                        Toast.makeText(
+                                            context,
+                                            if (result == null) {
+                                                "清理失败"
+                                            } else {
+                                                "轻度清理：缓存 " + formatMegabytes(result.cacheFreedBytes) +
+                                                    " · 堆 " + formatMegabytes(result.javaHeapFreedBytes)
+                                            },
+                                            Toast.LENGTH_SHORT,
+                                        ).show()
                                     }
-                                    Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
                                 }
-                            }
-                        },
-                        role = GlassDialogButtonRole.Normal,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(
-                            text = if (cleaningMode == "full") {
-                                "清理中…"
-                            } else {
-                                "彻底清理 · 含后台进程（当前 " + usage.usedPercent + "%）"
                             },
-                            style = MiuixTheme.textStyles.button,
-                            maxLines = 1,
-                        )
+                            role = GlassDialogButtonRole.Normal,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(
+                                text = if (cleaningMode == "light") "清理中…" else "轻度清理",
+                                style = MiuixTheme.textStyles.button,
+                                maxLines = 1,
+                            )
+                        }
+                        GlassDialogButton(
+                            onClick = {
+                                if (!busy) {
+                                    cleaningMode = "full"
+                                    cleanScope.launch {
+                                        val result = runCatching { cleanAppMemory(context, aggressive = true) }.getOrNull()
+                                        usage = readMemoryUsage(context)
+                                        cleaningMode = null
+                                        val text = if (result == null) {
+                                            "清理失败"
+                                        } else buildString {
+                                            append("彻底清理：系统 ").append(formatMegabytes(result.systemFreedBytes))
+                                            if (!result.usedRoot) append("（无 Root，未动系统缓存）")
+                                            append(" · 缓存 ").append(formatMegabytes(result.cacheFreedBytes))
+                                            append(" · 堆 ").append(formatMegabytes(result.javaHeapFreedBytes))
+                                        }
+                                        Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            },
+                            role = GlassDialogButtonRole.Normal,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(
+                                text = if (cleaningMode == "full") "清理中…" else "彻底清理",
+                                style = MiuixTheme.textStyles.button,
+                                maxLines = 1,
+                            )
+                        }
                     }
+                    Text(
+                        text = "轻度：只清本应用缓存 · 彻底：含其它应用后台进程",
+                        style = MiuixTheme.textStyles.footnote2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
                 }
                 Spacer(Modifier.height(12.dp))
                 GlassDialogButton(
