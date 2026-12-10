@@ -109,6 +109,7 @@ import io.github.mangi.eta.ui.components.ChatInputControlGlyphSize
 import io.github.mangi.eta.ui.components.ChatInputControlHitSize
 import io.github.mangi.eta.ui.components.ChatInputControlVisualSize
 import io.github.mangi.eta.ui.components.StatusError
+import io.github.mangi.eta.ui.components.chatInputControlSurface
 import io.github.mangi.eta.ui.components.glassCapsule
 import kotlin.math.PI
 import kotlin.math.sin
