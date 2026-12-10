@@ -89,6 +89,7 @@ import io.github.mangi.eta.ui.components.coui.couiTextStyle
 import io.github.mangi.eta.ui.components.coui.rememberCouiMenuAnchor
 import io.github.mangi.eta.ui.components.coui.rememberCouiPageBackdrop
 import io.github.mangi.eta.ui.model.ConversationPaneUiState
+import io.github.mangi.eta.ui.navigation.AppRoute
 import io.github.mangi.eta.ui.model.ConversationSummaryUi
 import io.github.suqi8.coui.kmp.basic.Card as CouiCard
 import io.github.suqi8.coui.kmp.basic.CardDefaults as CouiCardDefaults
@@ -146,6 +147,18 @@ import androidx.compose.material.icons.rounded.Add
 import top.yukonga.miuix.kmp.icon.glass.Import
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.AccountTree
+import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Hub
+import androidx.compose.material.icons.rounded.HealthAndSafety
+import androidx.compose.material.icons.rounded.Extension
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Computer
+import androidx.compose.material.icons.rounded.Build
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Close
 
 @Stable
@@ -186,6 +199,8 @@ internal fun ConversationPanePanel(
     onOpenMemory: () -> Unit = {},
     onOpenMcpServers: () -> Unit = {},
     onOpenCategories: () -> Unit = {},
+    /** 其余设置子页的通用入口：控制台把设置项全部纳入时用它跳转。 */
+    onOpenSettingsRoute: (AppRoute) -> Unit = {},
     onPickCharacterForNewConversation: (() -> Unit)? = null,
     selectedCharacter: RoleplayChatUi? = null,
 
@@ -881,6 +896,21 @@ private fun PaneWorkbenchSection(
                 onClick = onOpenCategories,
             ),
         )
+
+        // —— 设置页其余入口：控制台把设置项全部纳入 ——
+        add(WorkbenchEntry(id = "appearance", icon = Icons.Rounded.Palette, title = "外观") { onOpenSettingsRoute(AppRoute.AppearanceSettings) })
+        add(WorkbenchEntry(id = "title_settings", icon = Icons.Rounded.Description, title = "会话标题") { onOpenSettingsRoute(AppRoute.ConversationTitleSettings) })
+        add(WorkbenchEntry(id = "backup", icon = Icons.Rounded.Restore, title = "备份与恢复") { onOpenSettingsRoute(AppRoute.DataBackup) })
+        add(WorkbenchEntry(id = "patrol", icon = Icons.Rounded.HealthAndSafety, title = "极致自动排查") { onOpenSettingsRoute(AppRoute.DiagnosticsPatrol) })
+        add(WorkbenchEntry(id = "github", icon = Icons.Rounded.AccountCircle, title = "GitHub 账号") { onOpenSettingsRoute(AppRoute.GitHubAccount) })
+        add(WorkbenchEntry(id = "imagegen", icon = Icons.Rounded.AutoAwesome, title = "AI 生图") { onOpenSettingsRoute(AppRoute.ImageGenSettings) })
+        add(WorkbenchEntry(id = "linux", icon = Icons.Rounded.Computer, title = "Linux 环境") { onOpenSettingsRoute(AppRoute.LinuxEnvironment) })
+        add(WorkbenchEntry(id = "selfcheck", icon = Icons.Rounded.CheckCircle, title = "功能自检") { onOpenSettingsRoute(AppRoute.SelfCheck) })
+        add(WorkbenchEntry(id = "speech", icon = Icons.Rounded.Mic, title = "语音") { onOpenSettingsRoute(AppRoute.SpeechSettings) })
+        add(WorkbenchEntry(id = "subagents", icon = Icons.Rounded.Hub, title = "子智能体") { onOpenSettingsRoute(AppRoute.Subagents) })
+        add(WorkbenchEntry(id = "system_enhance", icon = Icons.Rounded.Extension, title = "系统增强") { onOpenSettingsRoute(AppRoute.SystemEnhance) })
+        add(WorkbenchEntry(id = "tools", icon = Icons.Rounded.Build, title = "工具") { onOpenSettingsRoute(AppRoute.Tools) })
+        add(WorkbenchEntry(id = "web_tools", icon = Icons.Rounded.Language, title = "网页工具") { onOpenSettingsRoute(AppRoute.WebToolsSettings) })
     }
 
     val entries = allEntries.filterNot { it.id in hiddenConsoleIds }

@@ -44,6 +44,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import io.github.mangi.eta.ui.navigation.AppRoute
 import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.app.LocalEtaTopLayer
 import io.github.mangi.eta.ui.model.ConversationPaneUiState
@@ -94,6 +95,7 @@ internal fun ConversationSidePaneScaffold(
     onOpenMemory: () -> Unit = {},
     onOpenMcpServers: () -> Unit = {},
     onOpenCategories: () -> Unit = {},
+    onOpenSettingsRoute: (AppRoute) -> Unit = {},
     onPickCharacterForNewConversation: (() -> Unit)? = null,
     selectedCharacter: RoleplayChatUi? = null,
     onOpenCharacters: () -> Unit,
@@ -372,6 +374,7 @@ internal fun ConversationSidePaneScaffold(
                         onOpenMemory = onOpenMemory,
                         onOpenMcpServers = onOpenMcpServers,
                         onOpenCategories = onOpenCategories,
+                        onOpenSettingsRoute = onOpenSettingsRoute,
                         onPickCharacterForNewConversation = onPickCharacterForNewConversation,
                         selectedCharacter = selectedCharacter,
                         onOpenCharacters = onOpenCharacters,

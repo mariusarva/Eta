@@ -492,6 +492,7 @@ fun AgentAppRoot(
             },
             onNewConversationInCategory = { categoryId -> agentState.createConversationInCategory(categoryId) },
             onOpenCategories = { pushRoute(AppRoute.ConversationCategories) },
+            onOpenSettingsRoute = { route -> pushRoute(route) },
             onOpenMemory = { pushRoute(AppRoute.Memory) },
             onOpenMcpServers = { pushRoute(AppRoute.McpServers) },
             onOpenCharacters = { pushRoute(AppRoute.Characters) },
