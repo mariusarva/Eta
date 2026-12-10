@@ -254,6 +254,8 @@ internal fun AgentChatInputBar(
     val textFieldState = LocalCustomComposer.current ?: rememberTextFieldState(initialText = input)
     val speechSettings by remember { SpeechSettingsRepository.settingsFlow() }.collectAsState(initial = null)
     val recognitionEnabled = speechSettings?.recognitionEnabled == true
+    // 显示开关是独立偏好：识别开着也可以只留语音面板，输入栏不摆麦克风
+    val micVisible = recognitionEnabled && rememberInputMicVisible()
     val dictation = rememberSpeechInput(
         onHoldResult = { recognized ->
             val spoken = recognized.trim()
@@ -636,7 +638,7 @@ internal fun AgentChatInputBar(
                         Spacer(modifier = Modifier.weight(1f))
 
                         // 中间段：麦克风与 Token 用量环相邻居中；右侧只留运行控制键
-                        if (recognitionEnabled) {
+                        if (micVisible) {
                             SpeechDictationButton(
                                 controller = dictation,
                                 enabled = !isCompacting,
@@ -652,8 +654,6 @@ internal fun AgentChatInputBar(
                                 canCompact = canCompactContext && !isStreaming,
                             )
                         }
-
-                        Spacer(modifier = Modifier.weight(1f))
 
                         if (isStreaming && !isCompacting) {
                             RunActionButton(

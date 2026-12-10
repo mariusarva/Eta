@@ -29,6 +29,7 @@ import io.github.mangi.eta.ui.components.coui.CouiPreference
 import io.github.mangi.eta.ui.components.coui.CouiScaffoldPage
 import io.github.mangi.eta.ui.components.coui.CouiSwitchPreference
 import io.github.mangi.eta.ui.components.currentGlassOverlayBackdrop
+import io.github.mangi.eta.ui.components.rememberInputMicToggle
 import io.github.mangi.eta.ui.components.coui.CouiCardDivider as CouiDivider
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
@@ -45,6 +46,8 @@ internal fun SpeechRecognitionScreen(onBack: () -> Unit, onOpenOss: () -> Unit) 
     val store = remember { SpeechSettingsStore(context, scope) }
     SpeechLifecycle { store.stop() }
     val settings = store.settings
+    // 输入栏麦克风显示开关（与语音识别能力分开）
+    val (micVisible, onMicToggle) = rememberInputMicToggle()
     // SHERPA_NCNN / QWEN3_LOCAL 是历史枚举值，仍可反序列化旧设置，但不再单独作为可选项展示。
     val asrOptions = AsrProvider.entries.filter { it != AsrProvider.SHERPA_NCNN && it != AsrProvider.QWEN3_LOCAL }
     val asrLabels = asrOptions.map { it.label() }
@@ -77,6 +80,12 @@ internal fun SpeechRecognitionScreen(onBack: () -> Unit, onOpenOss: () -> Unit) 
                         title = stringResource(R.string.speech_recognition_enabled),
                         checked = settings.recognitionEnabled,
                         onCheckedChange = { store.edit(settings.copy(recognitionEnabled = it)) },
+                    )
+                    CouiSwitchPreference(
+                        title = "在输入框显示麦克风",
+                        summary = "关闭后输入栏不再显示麦克风，语音面板仍可用",
+                        checked = micVisible,
+                        onCheckedChange = onMicToggle,
                     )
                 }
                 if (settings.recognitionEnabled) {
@@ -144,6 +153,12 @@ internal fun SpeechRecognitionScreen(onBack: () -> Unit, onOpenOss: () -> Unit) 
                             title = stringResource(R.string.speech_recognition_enabled),
                             checked = settings.recognitionEnabled,
                             onCheckedChange = { store.edit(settings.copy(recognitionEnabled = it)) },
+                        )
+                        SwitchPreference(
+                            title = "在输入框显示麦克风",
+                            summary = "关闭后输入栏不再显示麦克风，语音面板仍可用",
+                            checked = micVisible,
+                            onCheckedChange = onMicToggle,
                         )
                     }
                 }
