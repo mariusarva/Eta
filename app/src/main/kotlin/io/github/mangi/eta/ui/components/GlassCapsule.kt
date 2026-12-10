@@ -28,10 +28,10 @@ internal val ChatInputControlVisualSize = 26.dp
 /**
  * 输入栏所有操作键的统一命中区。
  *
- * 比视觉直径大一档：可点面积接近 36dp 的最小触控目标，视觉上仍然紧凑，
- * 同时一行里所有键占位一致，不会再出现某颗键把行高单独撑起来。
+ * 视觉 26dp + 左右各 4dp → 相邻键的视觉间距固定 8dp。
+ * 之前取 36dp 时实际间距 10dp，一行五颗键看着太散；34dp 既收紧又保住可点面积。
  */
-internal val ChatInputControlHitSize = 36.dp
+internal val ChatInputControlHitSize = 34.dp
 
 /** 输入栏所有操作键圆内的统一字形尺寸。 */
 internal val ChatInputControlGlyphSize = 15.dp

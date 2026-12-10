@@ -626,8 +626,8 @@ internal fun AgentChatInputBar(
                                 onAttachFilePath = onAttachFilePath,
                             )
 
-                            // 左组三颗键统一靠 36dp 命中区的 5dp 留白自然分隔，不再补 Spacer
-                            // 顺序：两个圆键在前，思考胶囊在后；胶囊左右各留 5dp 与圆键齐平
+                            // 左组三颗键靠 34dp 命中区的 4dp 留白自然分隔（相邻间距 8dp）：
+                            // 附件/审批是 34dp 命中盒、视觉 26dp，深度胶囊补 4dp 侧边距对齐。
                             RunAndApprovalChip()
 
                             if (availableReasoningEfforts.isNotEmpty()) {
@@ -637,7 +637,7 @@ internal fun AgentChatInputBar(
                                     enabled = !isStreaming,
                                     glassBackdrop = glassBackdrop,
                                     inputContainerTopPx = inputContainerTopPx,
-                                    modifier = Modifier.padding(horizontal = 5.dp),
+                                    modifier = Modifier.padding(horizontal = 4.dp),
                                     onEffortChange = onReasoningEffortChange,
                                 )
                             }
