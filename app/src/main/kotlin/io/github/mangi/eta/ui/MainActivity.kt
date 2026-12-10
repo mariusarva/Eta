@@ -23,8 +23,8 @@ import io.github.mangi.eta.agent.voice.EtaAssistantOverlayService
 import io.github.mangi.eta.core.AndroidAgentLogger
 import io.github.mangi.eta.data.model.AppearanceThemeMode
 import io.github.mangi.eta.data.repository.AppearanceSettingsRepository
-import io.github.mangi.eta.ui.components.AppUpdateDialog
-import io.github.mangi.eta.ui.components.rememberAppUpdate
+import io.github.mangi.eta.ui.components.AutoUpdateDialog
+import io.github.mangi.eta.ui.components.rememberAutoUpdateRelease
 import io.github.mangi.eta.ui.app.AgentAppRoot
 import io.github.mangi.eta.ui.app.AgentAppTheme
 import io.github.mangi.eta.ui.app.PredictiveBackController
@@ -82,7 +82,7 @@ class MainActivity : ComponentActivity() {
                     onResolvedDarkModeChange = ::updateSystemBars,
                 ) {
                     // 自动检测更新：启动后按需检查一次（≥24h），有新版才弹提示
-                    val updateInfo = rememberAppUpdate()
+                    val updateInfo = rememberAutoUpdateRelease()
                     var dismissedUpdateTag by remember { mutableStateOf<String?>(null) }
                     AgentAppRoot(
                         assistantConversationKey = launchRequests.assistantConversationKey,
@@ -124,8 +124,8 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                     )
-                    if (updateInfo != null && updateInfo.tag != dismissedUpdateTag) {
-                        AppUpdateDialog(updateInfo) { dismissedUpdateTag = updateInfo.tag }
+                    if (updateInfo != null && updateInfo.version != dismissedUpdateTag) {
+                        AutoUpdateDialog(updateInfo) { dismissedUpdateTag = updateInfo.version }
                     }
                 }
             }

@@ -107,6 +107,7 @@ import io.github.mangi.eta.data.update.AppUpdateChecker
 import io.github.mangi.eta.ui.app.EnhancementSettingsHistory
 import io.github.mangi.eta.ui.app.LocalUiStyle
 import io.github.mangi.eta.ui.components.LanguagePreference
+import io.github.mangi.eta.ui.components.rememberAutoUpdateEnabled
 import io.github.mangi.eta.ui.components.MiuixDialogActions
 import io.github.mangi.eta.ui.components.MiuixScaffoldPage
 import io.github.mangi.eta.ui.components.StatusSuccess
@@ -270,6 +271,8 @@ private fun SettingsPageContent(
     val openUrl: (String) -> Unit = { url ->
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
     }
+    // 自动检测更新开关：默认开，写入独立 prefs（eta_auto_update）
+    val (autoUpdateEnabled, onAutoUpdateToggle) = rememberAutoUpdateEnabled()
     var checkingUpdate by remember { mutableStateOf(false) }
     var availableUpdate by remember { mutableStateOf<AppLatestRelease?>(null) }
     var retainedUpdate by remember { mutableStateOf<AppLatestRelease?>(null) }
@@ -1133,6 +1136,15 @@ private fun SettingsPageContent(
                         )
                     }
                     item {
+                        CouiSwitchPreference(
+                            title = "自动检测更新",
+                            summary = "启动时检查新版本，每天最多一次",
+                            checked = autoUpdateEnabled,
+                            onCheckedChange = onAutoUpdateToggle,
+                            icon = { CouiSettingsIcon(Icons.Rounded.SystemUpdate, SettingsIconColors.Blue) },
+                        )
+                    }
+                    item {
                         CouiPreference(
                             title = stringResource(R.string.ui_about_update_title),
                             summary = if (checkingUpdate) {
@@ -1614,6 +1626,13 @@ private fun SettingsPageContent(
                                 title = stringResource(R.string.ui_about_version_title),
                                 summary = appVersionSummary,
                                 startAction = { SettingsIcon(Icons.Rounded.Info) },
+                            )
+                            SwitchPreference(
+                                title = "自动检测更新",
+                                summary = "启动时检查新版本，每天最多一次",
+                                checked = autoUpdateEnabled,
+                                onCheckedChange = onAutoUpdateToggle,
+                                startAction = { SettingsIcon(Icons.Rounded.SystemUpdate) },
                             )
                             ArrowPreference(
                                 title = stringResource(R.string.ui_about_update_title),
