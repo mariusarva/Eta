@@ -797,7 +797,8 @@ internal fun AgentChatInputBar(
 }
 
 /**
- * 思考强度胶囊：仅含开关两态时单击直接切换，支持多档强度时展开菜单并在胶囊上直接标明英文档位。
+ * 思考强度胶囊：仅含开关两态时单击直接切换，支持多档强度时展开菜单并在胶囊上直接标明档位。
+ * 宽度不再设上限，按文字自适应（长档位名、大字号不再被截断成省略号）。
  */
 @Composable
 private fun ThinkingEffortChip(
@@ -900,7 +901,6 @@ private fun ThinkingEffortChip(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .heightIn(min = ChatInputControlVisualSize)
-                .widthIn(max = 78.dp)
                 .glassCapsule(
                     shape = GlassShape(ChatInputControlVisualSize / 2),
                     fallbackColor = chatInputControlSurface(),
@@ -978,8 +978,7 @@ private fun ThinkingEffortChip(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier
                                         .heightIn(min = ChatInputControlVisualSize)
-                                        .widthIn(max = 78.dp)
-                                        .glassCapsule(
+                                                                .glassCapsule(
                                             shape = GlassShape(ChatInputControlVisualSize / 2),
                                             fallbackColor = chatInputControlSurface(),
                                             borderColor = colors.outline.copy(alpha = 0.45f),
