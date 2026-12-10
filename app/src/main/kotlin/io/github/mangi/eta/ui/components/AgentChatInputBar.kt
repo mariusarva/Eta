@@ -145,8 +145,8 @@ import io.github.suqi8.coui.kmp.theme.COUITheme as CouiTheme
 
 private val SendButtonVisualSize = ChatInputControlVisualSize
 private val SendIconSize = ChatInputControlGlyphSize
-/** 停止方块图标：26dp 视觉圆里 11dp 才不显得空。 */
-private val StopIconSize = 11.dp
+/** 停止方块图标：26dp 视觉圆里 13dp，比 11dp 更醒目且不顶到描边。 */
+private val StopIconSize = 13.dp
 /**
  * 暂停 / 插入按钮的视觉圆直径。
  *
@@ -613,6 +613,11 @@ internal fun AgentChatInputBar(
 
                             Spacer(modifier = Modifier.width(2.dp))
 
+                            // 左组顺序：两个圆键在前，思考胶囊在后
+                            RunAndApprovalChip()
+
+                            Spacer(modifier = Modifier.width(2.dp))
+
                             if (availableReasoningEfforts.isNotEmpty()) {
                                 ThinkingEffortChip(
                                     effort = reasoningEffort,
@@ -623,10 +628,6 @@ internal fun AgentChatInputBar(
                                     onEffortChange = onReasoningEffortChange,
                                 )
                             }
-
-                            Spacer(modifier = Modifier.width(2.dp))
-
-                            RunAndApprovalChip()
                         }
 
                         Spacer(modifier = Modifier.weight(1f))
