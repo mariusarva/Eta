@@ -523,6 +523,16 @@ internal fun AgentChatInputBar(
                         .padding(start = 6.dp, end = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    // 左上角：Token 用量环紧贴速度读数左侧，同高、无背景
+                    if (showContextUsage && contextUsage.contextTokens != null) {
+                        AgentContextUsageButton(
+                            usage = contextUsage,
+                            onCompact = onCompactContext,
+                            canCompact = canCompactContext && !isStreaming,
+                            compact = true,
+                        )
+                        Spacer(Modifier.width(4.dp))
+                    }
                     if (speedText != null) {
                         Text(
                             text = speedText,
@@ -638,23 +648,6 @@ internal fun AgentChatInputBar(
                         Spacer(modifier = Modifier.weight(1f))
 
                         // 中间段：麦克风与 Token 用量环相邻居中；右侧只留运行控制键
-                        if (micVisible) {
-                            SpeechDictationButton(
-                                controller = dictation,
-                                enabled = !isCompacting,
-                                holdCancelling = holdCancelling,
-                                onHoldCancellingChange = { holdCancelling = it },
-                            )
-                        }
-
-                        if (showContextUsage && contextUsage.contextTokens != null) {
-                            AgentContextUsageButton(
-                                usage = contextUsage,
-                                onCompact = onCompactContext,
-                                canCompact = canCompactContext && !isStreaming,
-                            )
-                        }
-
                         if (isStreaming && !isCompacting) {
                             RunActionButton(
                                 onClick = { if (isRunPaused) onResume() else onPause() },
@@ -669,6 +662,16 @@ internal fun AgentChatInputBar(
                                     tint = actionTint,
                                 )
                             }
+                        }
+
+                        // 右组：暂停 / 麦克风 / 停止或发送，四颗键等间距连成一串
+                        if (micVisible) {
+                            SpeechDictationButton(
+                                controller = dictation,
+                                enabled = !isCompacting,
+                                holdCancelling = holdCancelling,
+                                onHoldCancellingChange = { holdCancelling = it },
+                            )
                         }
 
                         val showStreamingSend = isStreaming && !isCompacting && canSend

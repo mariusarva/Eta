@@ -26,6 +26,8 @@ internal fun AgentContextUsageButton(
     usage: AgentContextUsageUi,
     onCompact: () -> Unit = {},
     canCompact: Boolean = false,
+    /** 紧凑模式：环缩到与「tok/s」文字同高、命中区收紧，用于输入框顶部那一行。 */
+    compact: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val progress = usage.progress
@@ -57,11 +59,14 @@ internal fun AgentContextUsageButton(
     )
     var showPopover by remember { mutableStateOf(false) }
 
+    val ringSize = if (compact) 12.dp else 16.dp
+    val ringStroke = if (compact) 1.4.dp else 1.8.dp
+    val hitSize = if (compact) 18.dp else ChatInputControlHitSize
     Box(modifier = modifier) {
         IconButton(
             onClick = { showPopover = !showPopover },
-            minWidth = ChatInputControlHitSize,
-            minHeight = ChatInputControlHitSize,
+            minWidth = hitSize,
+            minHeight = hitSize,
         ) {
             // 只读状态位，不做成按钮胶囊：它夹在有底的操作键之间，
             // 加了底会变成一排里的额外标签；命中区与其它键一致即可。
@@ -72,8 +77,8 @@ internal fun AgentContextUsageButton(
                     disabledForegroundColor = progressColor,
                     backgroundColor = trackColor,
                 ),
-                strokeWidth = 1.8.dp,
-                size = 16.dp,
+                strokeWidth = ringStroke,
+                size = ringSize,
                 modifier = Modifier.semantics {
                     contentDescription = usageDescription
                 },

@@ -107,6 +107,9 @@ import io.github.mangi.eta.ui.components.AnswerActionButton
 import io.github.mangi.eta.ui.components.ChatActionIcons
 import io.github.mangi.eta.ui.components.ChatInputControlHitSize
 import io.github.mangi.eta.ui.components.ChatInputControlVisualSize
+import io.github.mangi.eta.ui.components.glassCapsule
+import io.github.mangi.eta.ui.components.chatInputControlSurface
+import io.github.mangi.eta.ui.components.ChatInputControlGlyphSize
 import io.github.mangi.eta.ui.components.StatusError
 import kotlin.math.PI
 import kotlin.math.sin
@@ -117,6 +120,7 @@ import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -498,26 +502,38 @@ internal fun SpeechDictationButton(
             },
         contentAlignment = Alignment.Center,
     ) {
-        AnimatedContent(
-            targetState = glyphState,
-            transitionSpec = {
-                (fadeIn(tween(130)) + scaleIn(tween(170, easing = FastOutSlowInEasing), initialScale = 0.70f))
-                    .togetherWith(
-                        fadeOut(tween(90)) + scaleOut(tween(110), targetScale = 0.70f),
-                    )
-            },
-            label = "mic_glyph_transition",
-        ) { targetGlyph ->
-            Icon(
-                imageVector = when (targetGlyph) {
-                    MicGlyphState.HOLD_CANCEL -> Icons.Rounded.Close
-                    MicGlyphState.TAP_FINISH -> Icons.Rounded.Check
-                    MicGlyphState.IDLE, MicGlyphState.HOLD_TALKING, MicGlyphState.RECOGNIZING -> Icons.Rounded.Mic
+        // 与右组其它键同一个玻璃圆：26dp 视觉、命中区 36dp，间距靠命中区自然留白
+        Box(
+            modifier = Modifier
+                .size(ChatInputControlVisualSize)
+                .glassCapsule(
+                    shape = GlassShape(ChatInputControlVisualSize / 2),
+                    fallbackColor = chatInputControlSurface(),
+                    borderColor = MiuixTheme.colorScheme.outline.copy(alpha = 0.45f),
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            AnimatedContent(
+                targetState = glyphState,
+                transitionSpec = {
+                    (fadeIn(tween(130)) + scaleIn(tween(170, easing = FastOutSlowInEasing), initialScale = 0.70f))
+                        .togetherWith(
+                            fadeOut(tween(90)) + scaleOut(tween(110), targetScale = 0.70f),
+                        )
                 },
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-                tint = iconTint,
-            )
+                label = "mic_glyph_transition",
+            ) { targetGlyph ->
+                Icon(
+                    imageVector = when (targetGlyph) {
+                        MicGlyphState.HOLD_CANCEL -> Icons.Rounded.Close
+                        MicGlyphState.TAP_FINISH -> Icons.Rounded.Check
+                        MicGlyphState.IDLE, MicGlyphState.HOLD_TALKING, MicGlyphState.RECOGNIZING -> Icons.Rounded.Mic
+                    },
+                    contentDescription = null,
+                    modifier = Modifier.size(ChatInputControlGlyphSize),
+                    tint = iconTint,
+                )
+            }
         }
     }
 }
