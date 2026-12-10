@@ -8,13 +8,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
-import io.github.mangi.eta.data.model.AppearanceUiStyle
-import io.github.mangi.eta.ui.app.LocalUiStyle
-import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
-import top.yukonga.miuix.kmp.glass.glassPanel
-import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassShape
-import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -49,27 +43,17 @@ internal fun Modifier.glassCapsule(
     fallbackColor: Color,
     borderColor: Color,
 ): Modifier {
-    val isCoui = LocalUiStyle.current == AppearanceUiStyle.COUI
-    val dark = MiuixTheme.colorScheme.surface.luminance() < 0.5f
     val solid = fallbackColor.solidOver(MiuixTheme.colorScheme.surface)
+    // 两条分支合并成同一套绘制：不透明底 + 0.6dp 描边，不用 glassPanel。
+    //
+    // 之前 MIUIX 走 glassPanel（材质 + GlassShadows.Regular），浅色主题下那一圈
+    // 弥散阴影就是「有的键外面多一圈、有的没有」的来源：图标是实心/线性时阴影
+    // 完整露出，emoji（⚡）自带的字形白底会把它盖掉，宽胶囊的阴影又被长轮廓摊薄。
+    // 结果同一行里外扩量各不相同，看起来就是间距忽大忽小。
+    // 现在外扩只剩描边的一半（0.3dp），所有键完全一致。
     return this
         .background(solid, shape)
-        .then(
-            if (isCoui) {
-                Modifier.border(0.5.dp, borderColor, shape)
-            } else {
-                Modifier.glassPanel(
-                    backdrop = null,
-                    shape = shape,
-                    style = GlassDefaults.style(dark),
-                    material = GlassTopAppBarDefaults.buttonMaterial(),
-                    stroke = GlassTopAppBarDefaults.buttonStroke(),
-                    shadow = GlassShadows.Regular,
-                    shading = false,
-                    fallback = Modifier,
-                )
-            },
-        )
+        .border(0.6.dp, borderColor, shape)
 }
 
 /**
