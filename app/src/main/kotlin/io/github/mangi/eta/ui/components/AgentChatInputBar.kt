@@ -172,6 +172,8 @@ private val RunActionGap = 8.dp
 private fun RunActionButton(
     onClick: () -> Unit,
     contentDescription: String,
+    background: Color,
+    border: Color,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
@@ -187,7 +189,8 @@ private fun RunActionButton(
             modifier = Modifier
                 .size(RunActionVisualSize)
                 .clip(CircleShape)
-                .background(MiuixTheme.colorScheme.surfaceContainerHigh),
+                .background(background, CircleShape)
+                .border(0.5.dp, border, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             content()
@@ -396,6 +399,10 @@ internal fun AgentChatInputBar(
         // - 超椭圆（SquircleShape / GlassShape）在系统 elevation 阴影下无法保证轮廓一致。
         val inputCardShape = remember { RoundedCornerShape(24.dp) }
         val isDark = MiuixTheme.colorScheme.surface.luminance() < 0.5f
+        // 输入栏所有操作胶囊/按钮统一配色（与审批胶囊一致），深/浅主题各自 alpha
+        val actionBg = MiuixTheme.colorScheme.primary.copy(alpha = if (isDark) 0.18f else 0.10f)
+        val actionBorder = MiuixTheme.colorScheme.primary.copy(alpha = if (isDark) 0.30f else 0.22f)
+        val actionTint = MiuixTheme.colorScheme.primary
         val miuixInputBg = if (!isDark && MiuixTheme.colorScheme.surfaceContainer == MiuixTheme.colorScheme.surface) {
             Color(0xFFF5F6F8)
         } else {
@@ -652,12 +659,14 @@ internal fun AgentChatInputBar(
                             RunActionButton(
                                 onClick = { if (isRunPaused) onResume() else onPause() },
                                 contentDescription = if (isRunPaused) "继续" else "暂停",
+                                background = actionBg,
+                                border = actionBorder,
                             ) {
                                 Icon(
                                     imageVector = if (isRunPaused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
                                     contentDescription = null,
                                     modifier = Modifier.size(ActionIconSize),
-                                    tint = MiuixTheme.colorScheme.onSurface,
+                                    tint = actionTint,
                                 )
                             }
                         }
@@ -690,14 +699,15 @@ internal fun AgentChatInputBar(
                                     modifier = Modifier
                                         .size(RunActionVisualSize)
                                         .clip(CircleShape)
-                                        .background(MiuixTheme.colorScheme.surfaceContainerHigh),
+                                        .background(actionBg, CircleShape)
+                                        .border(0.5.dp, actionBorder, CircleShape),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.Stop,
                                         contentDescription = stringResource(R.string.chat_stop),
                                         modifier = Modifier.size(StopIconSize),
-                                        tint = MiuixTheme.colorScheme.onSurface,
+                                        tint = actionTint,
                                     )
                                 }
                             }
@@ -706,15 +716,8 @@ internal fun AgentChatInputBar(
                         val showPrimaryStop = isStreaming && !showStreamingSend
                         val sendCircleSize = 32.dp
                         val ink = MiuixTheme.colorScheme.onSurface.copy(alpha = 1f)
-                        val sendButtonColor by animateColorAsState(
-                            targetValue = when {
-                                showPrimaryStop -> MiuixTheme.colorScheme.onSurface
-                                canSend -> MiuixTheme.colorScheme.primary
-                                else -> ink.copy(alpha = if (isDark) 0.08f else 0.06f)
-                            },
-                            animationSpec = tween(durationMillis = 160),
-                            label = "send_button_color",
-                        )
+                        // 发送/停止按钮与其他操作键统一主色底，不再用实心 onSurface/primary
+                        val sendButtonColor = actionBg
                         Box(
                             modifier = Modifier
                                 .size(36.dp)
@@ -770,8 +773,8 @@ internal fun AgentChatInputBar(
                                         },
                                         modifier = Modifier.size(if (stopIcon) 16.dp else 17.dp),
                                         tint = when {
-                                            stopIcon -> MiuixTheme.colorScheme.surface
-                                            canSend -> MiuixTheme.colorScheme.onPrimary
+                                            stopIcon -> actionTint
+                                            canSend -> actionTint
                                             else -> ink.copy(alpha = if (isDark) 0.28f else 0.24f)
                                         },
                                     )
