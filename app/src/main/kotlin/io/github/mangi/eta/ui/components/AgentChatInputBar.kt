@@ -631,20 +631,22 @@ internal fun AgentChatInputBar(
 
                         Spacer(modifier = Modifier.weight(1f))
 
-                        if (showContextUsage && contextUsage.contextTokens != null) {
-                            AgentContextUsageButton(
-                                usage = contextUsage,
-                                onCompact = onCompactContext,
-                                canCompact = canCompactContext && !isStreaming,
-                            )
-                        }
-
+                        // 中间段：麦克风不在任何背景里，单独占一段，左右各留弹性空白
                         if (recognitionEnabled) {
                             SpeechDictationButton(
                                 controller = dictation,
                                 enabled = !isCompacting,
                                 holdCancelling = holdCancelling,
                                 onHoldCancellingChange = { holdCancelling = it },
+                            )
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
+
+                        if (showContextUsage && contextUsage.contextTokens != null) {
+                            AgentContextUsageButton(
+                                usage = contextUsage,
+                                onCompact = onCompactContext,
+                                canCompact = canCompactContext && !isStreaming,
                             )
                         }
 
