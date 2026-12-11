@@ -234,10 +234,12 @@ internal fun AgentAppShell(
                                         // 而 MIUIX 分支没有固定高度，所以只有 COUI 看着「字显示不全」。
                                         // 与两侧圆键对齐：固定 40dp 高（不再随内容撑高），
                                         // 同一张 card 底、不加描边——之前那圈 0.5dp divider 就是「背景不一致」的来源。
+                                        // 不 clip：clip(50%) 会把超出 40dp 的字形直接切掉，某些字体就是这样被裁的。
+                                        // 高度用 heightIn(min=40dp)：常规字体就是 40dp，字体度量偏大时最多撑高几 dp，
+                                        // 保证字形完整优先于像素级等高。
                                         Box(
                                             modifier = Modifier
-                                                .height(40.dp)
-                                                .clip(RoundedCornerShape(50))
+                                                .heightIn(min = 40.dp)
                                                 .background(colors.card, RoundedCornerShape(50))
                                                 .padding(horizontal = 14.dp),
                                             contentAlignment = Alignment.Center,
