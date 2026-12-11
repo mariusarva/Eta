@@ -50,11 +50,12 @@ android {
         // 3.6 起换基准：必须严格大于上一代最后构建值（3.5-fork.46 = 2026113046），
         // 取 2026120600（yyyyMMdd + 两位当日序号）作为 3.6 的起点，fork 序号继续累加。
         // 以后再升大版本时，同样只换这里的基准，保证单调递增。
+        // Fta 分支：对外版本号固定 1.0，不再跟随主线 3.6-fork.N。
+        // versionCode 仍按 fork 序号累加，保证新包能覆盖旧包安装。
         val forkBaseCode = 2026120600
-        val forkBaseName = "3.6"
+        val forkBaseName = "1.0"
         versionCode = forkBaseCode + forkVersion
-        // fork 序号也参与「检查更新」比较：上游版本相同时靠它判断本 fork 是否有新版。
-        versionName = "$forkBaseName-fork.$forkVersion"
+        versionName = forkBaseName
 
         ndk {
             // 同时过滤本地与依赖 AAR 的原生库，确保 APK 仅包含 ARM64。
