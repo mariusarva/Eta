@@ -39,7 +39,8 @@ android {
     ndkVersion = libs.versions.ndk.get()
 
     defaultConfig {
-        applicationId = "io.github.mangi.eta"
+        // 与主线 io.github.mangi.eta 并存的分支包名
+        applicationId = "io.github.spfn.eta"
         minSdk = 34
         targetSdk = 37
         // versionCode 规则：yyyyMMdd + 两位当日序号。fork 序号直接累加到当日序号位上，
