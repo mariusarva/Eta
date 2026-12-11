@@ -37,7 +37,7 @@ class AutoBackupReceiver : BroadcastReceiver() {
     }
 
     companion object {
-        const val ACTION_BACKUP = "io.github.spfn.eta.action.AUTO_BACKUP"
+        const val ACTION_BACKUP = "io.github.mangi.eta.action.AUTO_BACKUP"
 
         private val worker = Executors.newSingleThreadExecutor { runnable ->
             Thread(runnable, "eta-auto-backup").apply { isDaemon = true }

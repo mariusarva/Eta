@@ -39,10 +39,10 @@
     <uses-permission android:name="android.permission.VIBRATE" />
 
     <permission
-        android:name="io.github.spfn.eta.permission.CONTROL_ACCESSIBILITY_PROTECTION"
+        android:name="io.github.mangi.eta.permission.CONTROL_ACCESSIBILITY_PROTECTION"
         android:protectionLevel="signature" />
 
-    <uses-permission android:name="io.github.spfn.eta.permission.CONTROL_ACCESSIBILITY_PROTECTION" />
+    <uses-permission android:name="io.github.mangi.eta.permission.CONTROL_ACCESSIBILITY_PROTECTION" />
 
     <queries>
         <package android:name="com.google.android.googlequicksearchbox" />
@@ -200,7 +200,7 @@
 
         <provider
             android:name=".agent.accessibility.AgentAccessibilityHealthProvider"
-            android:authorities="io.github.spfn.eta.accessibility.health"
+            android:authorities="io.github.mangi.eta.accessibility.health"
             android:exported="true"
             android:grantUriPermissions="false"
             android:permission="android.permission.MANAGE_ACCESSIBILITY" />
@@ -243,7 +243,7 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:launchMode="singleInstance"
-            android:taskAffinity="io.github.spfn.eta.supplement"
+            android:taskAffinity="io.github.mangi.eta.supplement"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <provider

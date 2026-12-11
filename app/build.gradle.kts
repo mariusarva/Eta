@@ -40,7 +40,7 @@ android {
 
     defaultConfig {
         // 与主线 io.github.mangi.eta 并存的分支包名
-        applicationId = "io.github.spfn.eta"
+        applicationId = "io.github.mangi.eta"
         minSdk = 34
         targetSdk = 37
         // versionCode 规则：yyyyMMdd + 两位当日序号。fork 序号直接累加到当日序号位上，
@@ -53,9 +53,9 @@ android {
         // Fta 分支：对外版本号固定 1.0，不再跟随主线 3.6-fork.N。
         // versionCode 仍按 fork 序号累加，保证新包能覆盖旧包安装。
         val forkBaseCode = 2026120600
-        val forkBaseName = "1.0"
+        val forkBaseName = "3.6"
         versionCode = forkBaseCode + forkVersion
-        versionName = forkBaseName
+        versionName = "$forkBaseName-fork.$forkVersion"
 
         ndk {
             // 同时过滤本地与依赖 AAR 的原生库，确保 APK 仅包含 ARM64。
