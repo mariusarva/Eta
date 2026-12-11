@@ -231,7 +231,7 @@ internal fun AgentTopBarChatHeader(
                             text = headerTitle,
                             style = MiuixTheme.textStyles.body1.copy(
                                 fontSize = 13.5.sp,
-                                lineHeight = 16.5.sp,
+                                lineHeight = 18.sp,
                                 fontWeight = FontWeight.SemiBold,
                             ),
                             color = MiuixTheme.colorScheme.onSurface,
@@ -277,7 +277,7 @@ internal fun AgentTopBarChatHeader(
                         text = conversationTitle,
                         style = MiuixTheme.textStyles.body1.copy(
                             fontSize = 13.5.sp,
-                            lineHeight = 16.5.sp,
+                            lineHeight = 18.sp,
                             fontWeight = FontWeight.SemiBold,
                         ),
                         color = MiuixTheme.colorScheme.onSurface,
