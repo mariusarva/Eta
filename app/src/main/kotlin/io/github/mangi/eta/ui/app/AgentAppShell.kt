@@ -232,13 +232,14 @@ internal fun AgentAppShell(
                                         // 高度改成 heightIn(min) 而不是固定 40dp：
                                         // COUI 下两行（标题 + 模型名）一旦字号或字体度量偏大就会被裁，
                                         // 而 MIUIX 分支没有固定高度，所以只有 COUI 看着「字显示不全」。
+                                        // 与两侧圆键对齐：固定 40dp 高（不再随内容撑高），
+                                        // 同一张 card 底、不加描边——之前那圈 0.5dp divider 就是「背景不一致」的来源。
                                         Box(
                                             modifier = Modifier
-                                                .heightIn(min = 40.dp)
+                                                .height(40.dp)
                                                 .clip(RoundedCornerShape(50))
                                                 .background(colors.card, RoundedCornerShape(50))
-                                                .border(0.5.dp, colors.divider.copy(alpha = 0.5f), RoundedCornerShape(50))
-                                                .padding(horizontal = 14.dp, vertical = 3.dp),
+                                                .padding(horizontal = 14.dp),
                                             contentAlignment = Alignment.Center,
                                         ) {
                                             if (homeModelPickerState != null) {
