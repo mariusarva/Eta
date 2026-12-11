@@ -221,8 +221,12 @@ internal fun AgentAppShell(
                                         contentDescription = stringResource(R.string.action_conversation_history),
                                         onClick = onOpenConversationPane,
                                     )
+                                    // 左右各留 12dp：标题再长也不让胶囊贴到两边的图标键上。
+                                    // 胶囊自身仍然按内容伸缩，这里只是把可用宽度收窄。
                                     Box(
-                                        modifier = Modifier.weight(1f),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .padding(horizontal = 12.dp),
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         // 高度改成 heightIn(min) 而不是固定 40dp：
