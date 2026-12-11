@@ -230,8 +230,8 @@ internal fun AgentTopBarChatHeader(
                         Text(
                             text = headerTitle,
                             style = MiuixTheme.textStyles.body1.copy(
-                                fontSize = 15.5.sp,
-                                lineHeight = 19.sp,
+                                fontSize = 13.5.sp,
+                                lineHeight = 16.5.sp,
                                 fontWeight = FontWeight.SemiBold,
                             ),
                             color = MiuixTheme.colorScheme.onSurface,
@@ -276,8 +276,8 @@ internal fun AgentTopBarChatHeader(
                     Text(
                         text = conversationTitle,
                         style = MiuixTheme.textStyles.body1.copy(
-                            fontSize = 15.5.sp,
-                            lineHeight = 19.sp,
+                            fontSize = 13.5.sp,
+                            lineHeight = 16.5.sp,
                             fontWeight = FontWeight.SemiBold,
                         ),
                         color = MiuixTheme.colorScheme.onSurface,
@@ -576,7 +576,7 @@ private fun ModelSubtitleRow(
             color = textColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.widthIn(max = 168.dp),
+            modifier = Modifier.widthIn(max = 190.dp),
         )
         if (showChevron) {
             Icon(
