@@ -231,7 +231,7 @@ internal fun AgentTopBarChatHeader(
                         Text(
                             text = headerTitle,
                             style = MiuixTheme.textStyles.body1.copy(
-                                fontSize = 13.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 // 粗体的字形墨水容易超出自然行高，打开字体内边距多留上下保护带
                                 platformStyle = PlatformTextStyle(includeFontPadding = true),
@@ -278,7 +278,7 @@ internal fun AgentTopBarChatHeader(
                     Text(
                         text = conversationTitle,
                         style = MiuixTheme.textStyles.body1.copy(
-                            fontSize = 13.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             platformStyle = PlatformTextStyle(includeFontPadding = true),
                         ),
@@ -572,7 +572,7 @@ private fun ModelSubtitleRow(
         Text(
             text = modelName,
             style = MiuixTheme.textStyles.footnote2.copy(
-                fontSize = 11.sp,
+                fontSize = 10.5.sp,
                 platformStyle = PlatformTextStyle(includeFontPadding = true),
             ),
             color = textColor,
